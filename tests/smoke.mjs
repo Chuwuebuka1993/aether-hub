@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+const worker = readFileSync(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
 assert.match(html, /AFA HUB OS/);
 assert.match(html, /function showFiles/);
 assert.match(html, /URL\.revokeObjectURL/);
