@@ -8,6 +8,8 @@ assert.match(html, /URL\.revokeObjectURL/);
 assert.match(html, /matchMedia|innerWidth/);
 assert.match(html, /data-act="left"/);
 assert.match(html, /localStorage/);
+assert.match(html, /function adaptLayout/);
+assert.match(html, /function focusTopWindow/);
 assert.doesNotMatch(html, /signInWithGooglePrompt|ghp_|bearerToken|parseJwt/);
 assert.match(html, /rel="manifest"/);
 assert.match(html, /serviceWorker/);
