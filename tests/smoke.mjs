@@ -1,0 +1,16 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+assert.match(html, /AFA HUB OS/);
+assert.match(html, /function showFiles/);
+assert.match(html, /URL\.revokeObjectURL/);
+assert.match(html, /matchMedia|innerWidth/);
+assert.match(html, /data-act="left"/);
+assert.match(html, /localStorage/);
+assert.doesNotMatch(html, /signInWithGooglePrompt|ghp_|bearerToken|parseJwt/);
+assert.match(html, /rel="manifest"/);
+assert.match(html, /serviceWorker/);
+assert.match(sw, /CACHE_NAME/);
+assert.match(sw, /addEventListener\('fetch'/);
+console.log('AFA HUB OS smoke tests passed');
