@@ -17,3 +17,6 @@ assert.match(html, /serviceWorker/);
 assert.match(sw, /CACHE_NAME/);
 assert.match(sw, /addEventListener\('fetch'/);
 console.log('AFA HUB OS smoke tests passed');
+assert.match(worker, /raw.githubusercontent.com\\/Chuwuebuka1993\\/aether-hub\\/main/);
+assert.match(worker, /_afa_cache/);
+assert.match(worker, /application\\/manifest\\+json/);
