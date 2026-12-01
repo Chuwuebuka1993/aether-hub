@@ -1,0 +1,10 @@
+{
+  "name": "AFA HUB OS",
+  "short_name": "AFA HUB",
+  "description": "Lightweight adaptive engineering desktop",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#09111f",
+  "theme_color": "#09111f",
+  "icons": []
+}
