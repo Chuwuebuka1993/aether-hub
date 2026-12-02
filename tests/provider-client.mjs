@@ -16,9 +16,9 @@ assert.equal(client.isRetryableStatus(401), false, 'authentication failures do n
 assert.equal(client.isRetryableStatus(403), false, 'permission failures do not silently fail over');
 assert.equal(client.isRetryableStatus(400), false, 'invalid requests do not silently fail over');
 
-const policy = { providerOrder: ['ollama', 'gemini', 'openrouter', 'deepseek', 'kimi', 'perplexity'], allowPaidFallback: false };
+const policy = { providerOrder: ['ollama', 'cloudflare-ai', 'gemini', 'openrouter', 'deepseek', 'kimi', 'perplexity'], allowPaidFallback: false };
 const free = client.eligibleProviders(policy, false);
-assert.deepEqual(Array.from(free), ['ollama', 'gemini', 'openrouter']);
+assert.deepEqual(Array.from(free), ['ollama', 'cloudflare-ai', 'gemini', 'openrouter']);
 const paidApproved = client.eligibleProviders({ ...policy, allowPaidFallback: true }, true);
 assert.deepEqual(Array.from(paidApproved), ['ollama', 'gemini', 'openrouter', 'deepseek', 'kimi', 'perplexity']);
 
@@ -30,6 +30,7 @@ const result = await client.routeChat({
   invoke: async (provider) => {
     calls.push(provider);
     if (provider === 'ollama') { const error = new Error('quota'); error.status = 429; throw error; }
+    if (provider === 'cloudflare-ai') { const error = new Error('unavailable'); error.status = 503; throw error; }
     if (provider === 'gemini') { const error = new Error('unavailable'); error.status = 503; throw error; }
     return { provider, content: 'OK' };
   }
