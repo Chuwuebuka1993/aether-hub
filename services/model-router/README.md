@@ -9,6 +9,7 @@ Dependency-free Node.js 22 service for authenticated AFA model routing and bound
 - Exact-origin CORS, owner-password scrypt login, opaque HttpOnly sessions, and authenticated same-origin task endpoints.
 - In-memory task queue with bounded concurrency, retention and cancellation.
 - Task-scoped tool permissions, approval pause/resume, and optional confined workspace tools.
+- Bounded AFA orchestrator using native Ollama structured tool calls, schema-aware tool descriptions, strict call validation, and sequential tool-result feedback.
 - No third-party package dependency.
 
 ## Cost boundary
@@ -35,10 +36,13 @@ Agent settings:
 - `AFA_AGENT_CONCURRENCY`: 1–4, default 1.
 - `AFA_AGENT_MAX_TASKS`: 1–500, default 100.\n- `AFA_AGENT_APPROVAL_TIMEOUT_MS`: 10 ms–15 minutes, default 300000 ms (five minutes).
 - `AFA_AGENT_TOOL_PERMISSIONS`: server maximum permission classes. Defaults to `read,write`; network and compute are not enabled by this default.
+- `AFA_AGENT_MAX_STEPS`: maximum planner turns per task, 1–12, default 6.
+- `AFA_AGENT_MAX_TOOL_CALLS`: maximum tool calls per task, 1–24, default 8.
 - `AFA_WORKSPACE_ROOT`: optional existing directory that becomes the confined workspace root. If unset, no workspace tools are registered. The root and its parent directories must be protected by the service operator.
 
 Other settings:
 - `AFA_PROVIDER_TIMEOUT_MS=45000`, `AFA_MAX_OUTPUT_TOKENS=1024`.
+- Agent planner budgets: `AFA_AGENT_MAX_STEPS=6`, `AFA_AGENT_MAX_TOOL_CALLS=8`.
 - `AFA_COOKIE_SECURE=true`; only set false for isolated localhost development.
 - `HOST=127.0.0.1`, `PORT=8787`.
 
@@ -63,7 +67,7 @@ The workspace tools register only when `AFA_WORKSPACE_ROOT` is configured. They 
 
 ## Current limitations
 
-The task runtime now exposes a tool-request callback to its executor, and approval is integrated through the authenticated API and browser UI. The default model adapter still produces text-only responses and does not yet emit structured tool calls; the model/tool planner that decides when to call `requestTool` is a later milestone. Task state and audit history are in memory only. Multi-user isolation, durable audit records, quotas, and production workspace hardening remain outstanding. No deployment is performed by this branch.
+The default agent executor now uses a local Ollama adapter with native structured function/tool calls. The AFA orchestrator validates each proposal against the registered tool catalogue, rejects unknown or malformed calls, applies step and call budgets, invokes tools only through the task-scoped permission/approval broker, and returns bounded tool results to Ollama for the next planning turn. The direct `/v1/chat` endpoint remains text-only. Agent tasks do not use Gemini or DeepSeek and do not silently fall back to paid providers. A local model without reliable native tool-call support fails closed. Task state and audit history are in memory only. Multi-user isolation, durable audit records, quotas, and production workspace hardening remain outstanding. No deployment is performed by this branch.
 
 ## Verification
 
