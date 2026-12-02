@@ -57,7 +57,8 @@ export default {
       'sw.js': 'application/javascript; charset=utf-8',
       'manifest.webmanifest': 'application/manifest+json; charset=utf-8',
       'icons/afa-icon.svg': 'image/svg+xml',
-      'hub.js': 'application/javascript; charset=utf-8'
+      'hub.js': 'application/javascript; charset=utf-8',
+      'services/engineering/machining.mjs': 'application/javascript; charset=utf-8'
     };
 
     if (!Object.prototype.hasOwnProperty.call(types, file)) {
