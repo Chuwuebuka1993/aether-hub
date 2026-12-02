@@ -297,6 +297,7 @@ export function createRouterServer(options = {}) {
   const sessions = new Map();
   const rateState = new Map();
   const loginState = new Map();
+  const researchRateState = new Map();
   const taskCreateState = new Map();
   const cookieName = 'afa_session';
   const toolRegistry = options.toolRegistry || createToolRegistry();
@@ -473,7 +474,20 @@ export function createRouterServer(options = {}) {
       if (queries.length !== 1 || queries[0].trim().length < 3 || queries[0].length > 200) {
         return json(response, 400, { error: 'Provide one research query between 3 and 200 characters.' }, corsHeaders);
       }
+
       const query = queries[0].trim();
+      const rateLimit = Math.max(1, Math.min(60, Math.floor(Number(env.AFA_RESEARCH_RATE_LIMIT) || 10)));
+      const principal = principalFor(request);
+      const now = Date.now();
+      let rateBucket = researchRateState.get(principal);
+      if (!rateBucket || now - rateBucket.startedAt >= 60_000) {
+        rateBucket = { startedAt: now, count: 1 };
+        researchRateState.set(principal, rateBucket);
+      } else if (rateBucket.count >= rateLimit) {
+        return json(response, 429, { error: 'Crossref search rate limit reached. Wait before searching again.' }, corsHeaders);
+      } else {
+        rateBucket.count++;
+      }
       const endpoint = new URL('https://api.crossref.org/works');
       endpoint.searchParams.set('query.bibliographic', query);
       endpoint.searchParams.set('rows', '10');
