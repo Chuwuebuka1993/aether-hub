@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const source = readFileSync(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
+let captured;
+const fakeFetch = async (request) => {
+  captured = request;
+  return new Response(JSON.stringify({ authenticated: true }), {
+    status: 200,
+    headers: { 'content-type': 'application/json', 'set-cookie': 'afa_session=test; HttpOnly; Secure; SameSite=Strict' }
+  });
+};
+const worker = new Function('fetch', source.replace('export default', 'return'))(fakeFetch);
+const ctx = { waitUntil() {} };
+
+{
+  const request = new Request('https://hub.example/v1/session/login', {
+    method: 'POST',
+    headers: {
+      origin: 'https://hub.example',
+      cookie: 'existing=session',
+      'content-type': 'application/json',
+      authorization: 'Bearer must-not-forward'
+    },
+    body: JSON.stringify({ password: 'owner-password' })
+  });
+  const response = await worker.fetch(request, { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('set-cookie'), /HttpOnly/);
+  assert.equal(captured.url, 'https://router.internal.example/v1/session/login');
+  assert.equal(captured.headers.get('origin'), 'https://hub.example');
+  assert.equal(captured.headers.get('cookie'), 'existing=session');
+  assert.equal(captured.headers.get('authorization'), null, 'browser proxy never forwards bearer credentials');
+  assert.equal(await captured.text(), JSON.stringify({ password: 'owner-password' }));
+}
+
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/admin/secrets'), {
+    AFA_ROUTER_ORIGIN: 'https://router.internal.example'
+  }, ctx);
+  assert.equal(response.status, 404, 'proxy exposes only the explicit API allowlist');
+}
+
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/chat', {
+    method: 'POST', body: '{}'
+  }), {}, ctx);
+  assert.equal(response.status, 503, 'API stays unavailable until a router origin is configured');
+}
+
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/chat', {
+    method: 'POST', body: '{}'
+  }), { AFA_ROUTER_ORIGIN: 'http://router.internal.example' }, ctx);
+  assert.equal(response.status, 503, 'proxy rejects non-TLS router origins');
+}
+
+console.log('AFA same-origin API proxy tests passed');
