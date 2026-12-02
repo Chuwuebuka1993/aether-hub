@@ -30,7 +30,7 @@ assert.equal(csv.split('\n').length, 5);
 
 assert.throws(() => analyzeTensileSeries({ areaMm2: 0, gaugeLengthMm: 100, measurements, elasticPointCount: 3 }), /area/);
 assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 0, measurements, elasticPointCount: 3 }), /gauge length/i);
-assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: [{ forceN: 1, extensionMm: 0 }], elasticPointCount: 2 }), /at least 2/);
+assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: [{ forceN: 1, extensionMm: 0 }], elasticPointCount: 2 }), /at least 2/i);
 assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: Array.from({ length: 1001 }, () => ({ forceN: 1, extensionMm: 1 })), elasticPointCount: 2 }), /1000/);
 assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: [{ forceN: -1, extensionMm: 0 }, { forceN: 2, extensionMm: 1 }], elasticPointCount: 2 }), /non-negative/);
 assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: [{ forceN: 1, extensionMm: 0 }, { forceN: 2, extensionMm: Infinity }], elasticPointCount: 2 }), /finite/);
