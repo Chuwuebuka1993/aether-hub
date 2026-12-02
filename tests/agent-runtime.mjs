@@ -24,9 +24,10 @@ const pause = () => new Promise(resolve => setTimeout(resolve, 0));
 
 {
   let release;
+  let executionSignal;
   const runtime = createAgentRuntime({
     concurrency: 1,
-    executor: () => new Promise(resolve => { release = resolve; })
+    executor: (_prompt, { signal }) => new Promise(resolve => { release = resolve; executionSignal = signal; })
   });
   const first = runtime.create({ prompt: 'first' });
   const second = runtime.create({ prompt: 'second' });
@@ -36,6 +37,7 @@ const pause = () => new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(runtime.cancel(second.id).status, 'cancelled');
   assert.equal(runtime.cancel(first.id).status, 'cancelling');
   await pause();
+  assert.equal(executionSignal.aborted, true, 'cancellation aborts the active provider signal');
   release({ content: 'late result' });
   await runtime.waitForIdle();
   assert.equal(runtime.get(first.id).status, 'cancelled');
