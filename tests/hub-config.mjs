@@ -26,6 +26,7 @@ const cloudFirst = core.normalizePolicy({ providerOrder: ['gemini', 'ollama', 'd
 assert.equal(core.chooseProvider(cloudFirst, connected, false).id, 'gemini', 'provider priority is configurable');
 const failover = core.chooseProvider(defaults, { ollama: 'error', gemini: 'connected' }, false);
 assert.equal(failover.id, 'gemini', 'failed free provider falls through to next connected free provider');
+assert.equal(core.chooseProvider({ failoverOnError: false }, { ollama: 'error', gemini: 'connected' }, false), null, 'disabled failover does not advance after a provider error');
 assert.equal(core.chooseProvider(defaults, { 'openai-compatible': 'connected' }, false), null, 'paid provider is blocked by default');
 const paidEnabled = core.normalizePolicy({ allowPaidFallback: true });
 assert.equal(core.chooseProvider(paidEnabled, { 'openai-compatible': 'connected' }, false), null, 'paid provider still requires per-task approval');
