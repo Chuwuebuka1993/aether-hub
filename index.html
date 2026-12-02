@@ -81,8 +81,7 @@ b.innerHTML='<h3>AFA Agent</h3><p class="muted">BOUNDED TASK RUNTIME · PERMISSI
 const session=$('agentSession'),notice=$('agentNotice'),list=$('agentTasks'),count=$('agentCount');
 let agentAuthenticated=false;
 $('agentSignIn').onclick=()=>window.dispatchEvent(new CustomEvent('afa:open-app',{detail:'ai'}));
-async function submitAgentApproval(task,approved){
-const button=event?.currentTarget;
+async function submitAgentApproval(task,approved,button){
 if(button)button.disabled=true;
 try{
 const response=await fetch('./v1/tasks/'+encodeURIComponent(task.id)+'/approvals/'+encodeURIComponent(task.pendingApproval.id),{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({approved})});
@@ -107,8 +106,8 @@ if(task.pendingApproval){
 const approval=document.createElement('div');approval.className='hub-note';
 const label=document.createElement('b');label.textContent='Approval required · '+task.pendingApproval.tool;
 const summary=document.createElement('p');summary.textContent=task.pendingApproval.summary;
-const approve=document.createElement('button');approve.className='btn';approve.textContent='Approve this action';approve.onclick=()=>submitAgentApproval(task,true);
-const deny=document.createElement('button');deny.className='btn secondary';deny.textContent='Deny';deny.onclick=()=>submitAgentApproval(task,false);
+const approve=document.createElement('button');approve.className='btn';approve.textContent='Approve this action';approve.onclick=()=>submitAgentApproval(task,true,approve);
+const deny=document.createElement('button');deny.className='btn secondary';deny.textContent='Deny';deny.onclick=()=>submitAgentApproval(task,false,deny);
 approval.append(label,summary,approve,deny);item.append(approval);
 }
 if(task.result?.content){const result=document.createElement('pre');result.className='hub-note';result.style.whiteSpace='pre-wrap';result.textContent=task.result.content;item.append(result)}
