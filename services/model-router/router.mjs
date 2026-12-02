@@ -311,6 +311,7 @@ export function createRouterServer(options = {}) {
   const agentRuntime = createAgentRuntime({
     concurrency: Number(env.AFA_AGENT_CONCURRENCY) || 1,
     maxTasks: Number(env.AFA_AGENT_MAX_TASKS) || 100,
+    approvalTimeoutMs: Number(env.AFA_AGENT_APPROVAL_TIMEOUT_MS) || 5 * 60_000,
     permissions: agentPermissions,
     toolRegistry,
     executor: async (prompt, context) => {
