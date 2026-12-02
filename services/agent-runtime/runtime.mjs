@@ -154,7 +154,11 @@ export function createAgentRuntime(options = {}) {
         .then(() => executor(task.prompt, {
           signal: task.controller.signal,
           taskId: task.id,
-          requestTool: (name, input) => requestTool(task, name, input)
+          requestTool: (name, input) => requestTool(task, name, input),
+          recordAgentEvent: (type, detail) => {
+            if (typeof type !== 'string' || !/^[a-z][a-z0-9._-]{0,40}$/.test(type)) return;
+            addEvent(task, 'agent.' + type, typeof detail === 'string' ? detail.slice(0, 120) : undefined);
+          }
         }))
         .then(result => {
           if (task.status === 'cancelling' || task.controller.signal.aborted) {
