@@ -91,7 +91,7 @@ export function createSqliteMemoryStore(options = {}) {
 
   const insert = db.prepare('INSERT INTO memory_notes (id, owner_id, title, content, tags_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
   const selectOne = db.prepare('SELECT * FROM memory_notes WHERE owner_id = ? AND id = ?');
-  const selectAll = db.prepare('SELECT * FROM memory_notes WHERE owner_id = ? ORDER BY updated_at DESC, id ASC LIMIT ?');
+  const selectAll = db.prepare('SELECT id, owner_id, title, tags_json, created_at, updated_at FROM memory_notes WHERE owner_id = ? ORDER BY updated_at DESC, id ASC LIMIT ?');
   const countOwner = db.prepare('SELECT COUNT(*) AS count FROM memory_notes WHERE owner_id = ?');
   const updateOne = db.prepare('UPDATE memory_notes SET title = ?, content = ?, tags_json = ?, updated_at = ? WHERE owner_id = ? AND id = ?');
   const deleteOne = db.prepare('DELETE FROM memory_notes WHERE owner_id = ? AND id = ?');
@@ -118,7 +118,20 @@ export function createSqliteMemoryStore(options = {}) {
 
   function list(ownerId) {
     assertOwner(ownerId);
-    return selectAll.all(ownerId, MAX_LIST_NOTES).map(mapRow);
+    return selectAll.all(ownerId, MAX_LIST_NOTES).map(row => {
+      let tags;
+      try { tags = JSON.parse(row.tags_json); }
+      catch { throw new Error('A durable memory note is corrupt.'); }
+      if (!Array.isArray(tags)) throw new Error('A durable memory note has invalid tags.');
+      return {
+        id: row.id,
+        ownerId: row.owner_id,
+        title: row.title,
+        tags,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at
+      };
+    });
   }
 
   function update(ownerId, id, input) {
