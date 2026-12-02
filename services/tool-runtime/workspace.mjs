@@ -124,7 +124,7 @@ export async function createWorkspaceTools(options = {}) {
   return [
     {
       name: 'workspace.list',
-      description: 'List names of files and directories inside the private AFA workspace.',
+      description: 'List files and directories inside the private AFA workspace, including each entry's type.',
       permission: 'read',
       schema: { type: 'object', properties: { path: { type: 'string', maxLength: 512 } }, required: [], additionalProperties: false },
       approvalSummary: ({ path }) => 'List workspace directory: ' + (path || '/'),
@@ -133,7 +133,7 @@ export async function createWorkspaceTools(options = {}) {
         const stat = await lstat(target);
         if (!stat.isDirectory()) throw new Error('Workspace target is not a directory.');
         const entries = await readdir(target, { withFileTypes: true });
-        return entries.filter(entry => !entry.isSymbolicLink()).map(entry => entry.name).sort().slice(0, MAX_LIST_ITEMS);
+        return entries.filter(entry => entry.isDirectory() || entry.isFile()).map(entry => ({ name: entry.name, type: entry.isDirectory() ? 'directory' : 'file' })).sort((a, b) => a.name.localeCompare(b.name)).slice(0, MAX_LIST_ITEMS);
       }
     },
     {
