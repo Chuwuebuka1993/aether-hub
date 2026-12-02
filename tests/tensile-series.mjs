@@ -25,8 +25,8 @@ assert.equal(measurements[1].forceN, 1000, 'analysis does not mutate input measu
 
 const csv = tensileSeriesToCsv(result);
 assert.match(csv, /^point,force_N,extension_mm,engineering_stress_MPa,engineering_strain$/);
-assert.match(csv, /2,1000,0\\.1,20,0\\.001/);
-assert.equal(csv.split('\\n').length, 5);
+assert.match(csv, /2,1000,0\.1,20,0\.001/);
+assert.equal(csv.split('\n').length, 5);
 
 assert.throws(() => analyzeTensileSeries({ areaMm2: 0, gaugeLengthMm: 100, measurements, elasticPointCount: 3 }), /area/);
 assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 0, measurements, elasticPointCount: 3 }), /gauge length/);
