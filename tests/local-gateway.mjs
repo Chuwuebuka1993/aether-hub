@@ -85,6 +85,10 @@ try {
   assert.equal((await fetch(base + '/v1/memory/notes/' + noteId, { method: 'PUT', headers: { origin: base, 'content-type': 'application/json' }, body: '{}' })).status, 200);
   assert.equal((await fetch(base + '/v1/memory/notes/' + noteId, { method: 'DELETE', headers: { origin: base } })).status, 200);
 
+  const audit = await fetch(base + '/v1/audit?limit=20', { headers: { origin: base, cookie: 'afa_session=browser' } });
+  assert.equal(audit.status, 200);
+  assert.deepEqual(await audit.json(), { events: [] });
+
   const research = await fetch(base + '/v1/research/crossref?query=materials', {
     headers: { origin: base, cookie: 'afa_session=browser' }
   });
