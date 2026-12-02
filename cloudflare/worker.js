@@ -22,8 +22,12 @@ export default {
           status: 503, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
         });
       }
+      const body = request.method === 'GET' ? undefined : await request.arrayBuffer();
+      if (body && body.byteLength > 32 * 1024) {
+        return new Response('Request body too large', { status: 413, headers: { 'Cache-Control': 'no-store' } });
+      }
       const headers = new Headers();
-      for (const name of ['accept', 'content-type', 'cookie', 'origin']) {
+      for (const name of ['accept', 'content-type', 'cookie', 'origin', 'cf-connecting-ip']) {
         const value = request.headers.get(name);
         if (value) headers.set(name, value);
       }
@@ -31,7 +35,7 @@ export default {
       const upstream = await fetch(new Request(target, {
         method: request.method,
         headers,
-        body: request.method === 'GET' ? undefined : request.body,
+        body,
         redirect: 'manual'
       }));
       const responseHeaders = new Headers(upstream.headers);
