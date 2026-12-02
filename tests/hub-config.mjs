@@ -18,21 +18,21 @@ const defaults = core.defaultPolicy();
 assert.equal(defaults.mode, 'free-first');
 assert.equal(defaults.allowPaidFallback, false);
 assert.equal(defaults.failoverOnError, true);
-assert.deepEqual(Array.from(defaults.providerOrder), ['ollama', 'gemini', 'deepseek', 'openai-compatible']);
+assert.deepEqual(Array.from(defaults.providerOrder), ['ollama', 'gemini', 'openrouter', 'deepseek', 'kimi', 'perplexity']);
 
-const connected = { ollama: 'connected', gemini: 'connected', deepseek: 'connected', 'openai-compatible': 'connected' };
+const connected = { ollama: 'connected', gemini: 'connected', openrouter: 'connected', deepseek: 'connected', kimi: 'connected', perplexity: 'connected' };
 assert.equal(core.chooseProvider(defaults, connected, false).id, 'ollama', 'free-first prefers local Ollama');
-const cloudFirst = core.normalizePolicy({ providerOrder: ['gemini', 'ollama', 'deepseek'] });
+const cloudFirst = core.normalizePolicy({ providerOrder: ['gemini', 'ollama', 'openrouter', 'deepseek'] });
 assert.equal(core.chooseProvider(cloudFirst, connected, false).id, 'gemini', 'provider priority is configurable');
 const failover = core.chooseProvider(defaults, { ollama: 'error', gemini: 'connected' }, false);
 assert.equal(failover.id, 'gemini', 'failed free provider falls through to next connected free provider');
 assert.equal(core.chooseProvider({ failoverOnError: false }, { ollama: 'error', gemini: 'connected' }, false), null, 'disabled failover does not advance after a provider error');
-assert.equal(core.chooseProvider(defaults, { 'openai-compatible': 'connected' }, false), null, 'paid provider is blocked by default');
+assert.equal(core.chooseProvider(defaults, { deepseek: 'connected' }, false), null, 'paid provider is blocked by default');
 const paidEnabled = core.normalizePolicy({ allowPaidFallback: true });
-assert.equal(core.chooseProvider(paidEnabled, { 'openai-compatible': 'connected' }, false), null, 'paid provider still requires per-task approval');
-assert.equal(core.chooseProvider(paidEnabled, { 'openai-compatible': 'connected' }, true).id, 'openai-compatible', 'paid fallback requires policy enablement and per-task approval');
+assert.equal(core.chooseProvider(paidEnabled, { deepseek: 'connected' }, false), null, 'paid provider still requires per-task approval');
+assert.equal(core.chooseProvider(paidEnabled, { deepseek: 'connected' }, true).id, 'deepseek', 'paid fallback requires policy enablement and per-task approval');
 const sanitized = core.normalizePolicy({ providerOrder: ['unknown', 'gemini', 'gemini'], allowPaidFallback: 'yes' });
-assert.deepEqual(Array.from(sanitized.providerOrder), ['gemini', 'ollama', 'deepseek', 'openai-compatible']);
+assert.deepEqual(Array.from(sanitized.providerOrder), ['gemini', 'ollama', 'openrouter', 'deepseek', 'kimi', 'perplexity']);
 assert.equal(sanitized.allowPaidFallback, false, 'untrusted persisted settings are normalized strictly');
 
 assert.ok(core.workflows().length >= 10, 'engineering workflow catalog is populated');
