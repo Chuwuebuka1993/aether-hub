@@ -434,6 +434,32 @@ export function createRouterServer(options = {}) {
       return json(response, 200, { authenticated: false }, { ...corsHeaders, 'set-cookie': clearCookie() });
     }
 
+    if (request.method === 'GET' && ['/v1/workspace/list', '/v1/workspace/read'].includes(url.pathname)) {
+      if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
+      if (cookieValue(request.headers.cookie, cookieName) && !originAllowed(origin)) {
+        return json(response, 403, { error: 'An approved Origin is required for cookie sessions.' }, corsHeaders);
+      }
+      const workspaceError = await workspaceToolsReady;
+      if (workspaceError) return json(response, 503, { error: 'AFA workspace storage is not available.' }, corsHeaders);
+      const paths = url.searchParams.getAll('path');
+      if (paths.length > 1 || (paths[0] && paths[0].length > 512)) {
+        return json(response, 400, { error: 'Workspace path is invalid.' }, corsHeaders);
+      }
+      const listing = url.pathname === '/v1/workspace/list';
+      const path = paths.length ? paths[0] : (listing ? '.' : '');
+      if (!path && !listing) return json(response, 400, { error: 'A workspace file path is required.' }, corsHeaders);
+      const toolName = listing ? 'workspace.list' : 'workspace.read';
+      if (!toolRegistry.list().some(tool => tool.name === toolName)) {
+        return json(response, 503, { error: 'AFA workspace storage is not configured.' }, corsHeaders);
+      }
+      try {
+        const result = await toolRegistry.invoke(toolName, listing ? { path } : { path }, { permissions: ['read'] });
+        return json(response, 200, listing ? { path, entries: result } : { path, content: result }, corsHeaders);
+      } catch {
+        return json(response, 400, { error: 'Workspace path is invalid or cannot be read.' }, corsHeaders);
+      }
+    }
+
     const taskApprovalPath = /^\/v1\/tasks\/([a-f0-9-]+)\/approvals\/([a-f0-9-]+)$/.exec(url.pathname);
     const taskPath = /^\/v1\/tasks(?:\/([a-f0-9-]+)(?:\/(cancel))?)?$/.exec(url.pathname);
     if ((taskPath || taskApprovalPath) && ['GET', 'POST'].includes(request.method)) {
