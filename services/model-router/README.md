@@ -1,154 +1,70 @@
 # AFA Model Router
 
-A dependency-free Node.js 22 service that keeps model credentials and provider requests outside the AFA browser desktop.
+Dependency-free Node.js 22 service for authenticated AFA model routing and bounded agent tasks.
 
-## Current capabilities
+## Capabilities
 
-- Authenticated `POST /v1/chat` endpoint and non-secret `GET /health` status.
-- Ollama chat adapter (local by default).
-- Gemini `generateContent` and DeepSeek chat-completions adapters.
-- Configurable provider order, bounded request sizes, output-token limits, provider timeouts and per-IP request throttling.
-- Automatic failover after provider/network errors.
-- API credentials are read only from the service process environment and are never returned by health or chat responses.
-- Exact-origin CORS allowlist; no wildcard CORS.
-- Optional owner-password login with opaque, server-side sessions and `HttpOnly; Secure; SameSite=Strict` cookies.
-- Session expiry after eight hours; sessions are memory-only and are invalidated on service restart.
-- No third-party packages or install step.
+- Ollama local adapter; Gemini and DeepSeek adapters remain potentially billable and require both server enablement and per-request approval on the direct chat API.
+- Free-first provider order, bounded messages/responses, provider timeout, cancellation signal and rate limiting.
+- Exact-origin CORS, owner-password scrypt login, opaque HttpOnly sessions, and authenticated same-origin task endpoints.
+- In-memory task queue with bounded concurrency, retention and cancellation.
+- Task-scoped tool permissions, approval pause/resume, and optional confined workspace tools.
+- No third-party package dependency.
 
-## Important cost boundary
+## Cost boundary
 
-Ollama is the default local provider. Gemini and DeepSeek API calls may consume quota or incur charges depending on the account, model and current provider terms. They are therefore classified as **potentially billable**.
+Ollama is the default local provider. Gemini and DeepSeek are potentially billable. They are eligible only when `AFA_ALLOW_PAID=true` on the server and the individual direct chat request includes `paidApproval: true`. The agent task API does not accept paid approval and always routes with `paidApproval: false`.
 
-A remote provider is eligible only when BOTH conditions are true:
+## Configuration
 
-1. The service operator sets `AFA_ALLOW_PAID=true`.
-2. The individual request includes `"paidApproval": true`.
-
-The client flag cannot override the server setting. Keep `AFA_ALLOW_PAID=false` unless the owner deliberately enables remote requests. This is a technical approval gate, not a guarantee of a particular provider price or quota.
-
-## Configure
-
-Use Node.js 22 or newer. Set environment variables in the service host's secret manager or protected environment—not in `index.html`, browser storage, source control, or a public static site.
+Use Node.js 22 or newer. Store all secrets in the protected service environment, never in browser code or source control.
 
 Required:
+- `AFA_ROUTER_TOKEN`: random bearer token of at least 32 characters.
+- `AFA_LOGIN_PASSWORD_HASH`: optional scrypt hash for browser sessions; required for browser login.
+- `AFA_ALLOWED_ORIGINS`: exact comma-separated HTTPS origins allowed for browser login and cookie-authenticated requests.
 
-- `AFA_ROUTER_TOKEN`: random server-to-server bearer token, at least 32 characters. Never expose it to browser code.
-- `AFA_LOGIN_PASSWORD_HASH`: optional scrypt password hash for browser sessions. Required to enable browser login.
-- `OLLAMA_BASE_URL`: defaults to `http://127.0.0.1:11434`.
-- `OLLAMA_MODEL`: defaults to `qwen2.5:0.5b`.
-
-Optional settings:
-
-- `AFA_ENABLE_OLLAMA=false` disables the local adapter; it is enabled by default.
-
-Remote providers:
-
-- `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.5-flash`).
-- `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL` (default `deepseek-chat`).
-- `AFA_ALLOW_PAID=true` to enable the remote-provider gate.
+Provider settings:
+- `OLLAMA_BASE_URL` defaults to `http://127.0.0.1:11434`.
+- `OLLAMA_MODEL` defaults to `qwen2.5:0.5b`.
+- `GEMINI_API_KEY`, `GEMINI_MODEL`; `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`.
 - `AFA_PROVIDER_ORDER=ollama,gemini,deepseek`.
-- `AFA_ALLOWED_ORIGINS=https://your-approved-hub.example` (comma-separated exact origins; required for browser login and cookie-authenticated requests).
-- `AFA_COOKIE_SECURE=true` (default; set `false` only for isolated localhost development, never public use).
+- `AFA_ALLOW_PAID=false` by default.
+
+Agent settings:
+- `AFA_AGENT_CONCURRENCY`: 1–4, default 1.
+- `AFA_AGENT_MAX_TASKS`: 1–500, default 100.
+- `AFA_AGENT_TOOL_PERMISSIONS`: server maximum permission classes. Defaults to `read,write`; network and compute are not enabled by this default.
+- `AFA_WORKSPACE_ROOT`: optional existing directory that becomes the confined workspace root. If unset, no workspace tools are registered. The root and its parent directories must be protected by the service operator.
+
+Other settings:
 - `AFA_PROVIDER_TIMEOUT_MS=45000`, `AFA_MAX_OUTPUT_TOKENS=1024`.
+- `AFA_COOKIE_SECURE=true`; only set false for isolated localhost development.
 - `HOST=127.0.0.1`, `PORT=8787`.
 
-Start:
+Start with `node services/model-router/router.mjs`. The service binds to loopback by default. For remote access, use TLS, a same-origin authenticated proxy, exact origin allowlists, and restricted network ingress. Do not expose the Node port directly to the public internet.
 
-```sh
-node services/model-router/router.mjs
-```
+## Authenticated API
 
-The service binds to loopback by default. For remote access, put it behind a TLS reverse proxy and a same-origin authenticated API route, keep the origin allowlist exact, restrict network ingress, and keep the bearer token in the service environment. Do not expose the Node port directly to the public internet. The browser session endpoints do not make a public deployment safe by themselves; TLS, same-origin routing, ingress restrictions and an owner-managed password remain required.
+- `POST /v1/session/login`: owner password login; sets an opaque HttpOnly session cookie.
+- `GET /v1/session`: session status.
+- `POST /v1/session/logout`: invalidates the session.
+- `GET /v1/providers/health`: authenticated provider status.
+- `POST /v1/chat`: authenticated direct chat; accepts messages and optional `paidApproval` subject to the dual paid gate.
+- `POST /v1/tasks`: create a task with `{ "prompt": "...", "permissions": ["read"] }`. Permissions default to read. The server rejects grants not enabled by `AFA_AGENT_TOOL_PERMISSIONS`.
+- `GET /v1/tasks`: list retained tasks.
+- `GET /v1/tasks/{id}`: inspect task status and any pending approval.
+- `POST /v1/tasks/{id}/cancel`: cancel queued/running/approval-waiting work.
+- `POST /v1/tasks/{id}/approvals/{approvalId}`: approve or deny a pending tool action using exactly `{ "approved": true }` or `{ "approved": false }`.
 
-Generate a scrypt password hash using Node.js (run locally in a trusted terminal; do not paste the password into chat):
+Write/network/compute tool calls pause at `awaiting_approval` and cannot execute until the exact pending approval is accepted. The approval summary is sanitized and does not contain raw tool input. The task's permission grant and approval are separate controls.
 
-```sh
-node --input-type=module -e "import {randomBytes,scryptSync} from 'node:crypto'; const password=process.env.AFA_OWNER_PASSWORD; if(!password || password.length<12) throw Error('Set AFA_OWNER_PASSWORD (12+ chars)'); const salt=randomBytes(16).toString('hex'); console.log('scrypt
+The workspace tools register only when `AFA_WORKSPACE_ROOT` is configured. They support bounded directory listing, UTF-8 text reads and approved writes. Paths are relative to the workspace and reject traversal and symlinks. No shell, arbitrary code execution, browser automation, network research or external submission tools are included.
 
-## API
+## Current limitations
 
-`GET /health` returns service readiness and provider configured/enabled booleans only. It does not test provider credentials or make billable calls.
-
-`POST /v1/session/login` accepts `{ "password": "..." }` from an approved Origin and sets an opaque `HttpOnly` session cookie. `GET /v1/session` reports whether that cookie is valid; `POST /v1/session/logout` invalidates it. Passwords are verified against a server-side scrypt hash and are never stored in browser storage. Login is limited to five attempts per IP per 15 minutes. Sessions expire after eight hours and are held in memory only.
-
-`GET /v1/providers/health` requires either the server-to-server bearer token or a valid browser session.\n\n## Agent task API\n\nThe same authenticated boundary exposes a bounded prompt-only task runtime:\n\n- `POST /v1/tasks` with `{ \"prompt\": \"...\" }` returns `202` and a queued task.\n- `GET /v1/tasks` lists retained tasks.\n- `GET /v1/tasks/{id}` returns one task.\n- `POST /v1/tasks/{id}/cancel` requests cancellation.\n\nTasks run through the same free-first model router. The task API does not accept `paidApproval`, tool definitions, shell commands, file paths or browser actions. Default concurrency is one and the in-memory task limit is 100; configure `AFA_AGENT_CONCURRENCY` (1–4) and `AFA_AGENT_MAX_TASKS` (1–500) only after assessing resource limits. Task records and event history are volatile and disappear when the service restarts. Cancellation aborts the provider request when supported; a cancelled task never publishes a late result. It probes Ollama's local `/api/tags` endpoint; remote providers are reported as configured-but-not-probed or approval-gated to avoid a hidden remote request or possible charge.
-
-`POST /v1/chat` accepts either `Authorization: Bearer <AFA_ROUTER_TOKEN>` for trusted server clients or a valid browser session cookie from an approved Origin, plus JSON:
-
-```json
-{
-  "messages": [
-    { "role": "user", "content": "Explain engineering stress." }
-  ],
-  "paidApproval": false
-}
-```
-
-Supported message roles: `system`, `user`, `assistant`. Maximum 24 messages, 12,000 characters per message, 24,000 combined characters and 32 KiB request body. Streaming, tools/function calls, image input, persistent conversation storage and agent execution are not implemented in this milestone.
+The task runtime now exposes a tool-request callback to its executor, and approval is integrated through the authenticated API and browser UI. The default model adapter still produces text-only responses and does not yet emit structured tool calls; the model/tool planner that decides when to call `requestTool` is a later milestone. Task state and audit history are in memory only. Multi-user isolation, durable audit records, quotas, and production workspace hardening remain outstanding. No deployment is performed by this branch.
 
 ## Verification
 
-```sh
-node tests/model-router.mjs
-```
-
-The test suite uses mocked provider responses and a loopback HTTP server; it does not call external model APIs or require provider credentials.
-+salt+'
-
-## API
-
-`GET /health` returns service readiness and provider configured/enabled booleans only. It does not test provider credentials or make billable calls.
-
-`GET /v1/providers/health` requires the bearer token. It probes Ollama's local `/api/tags` endpoint; remote providers are reported as configured-but-not-probed or approval-gated to avoid a hidden remote request or possible charge.
-
-`POST /v1/chat` requires `Authorization: Bearer <AFA_ROUTER_TOKEN>` and JSON:
-
-```json
-{
-  "messages": [
-    { "role": "user", "content": "Explain engineering stress." }
-  ],
-  "paidApproval": false
-}
-```
-
-Supported message roles: `system`, `user`, `assistant`. Maximum 24 messages, 12,000 characters per message, 24,000 combined characters and 32 KiB request body. Streaming, tools/function calls, image input, persistent conversation storage and agent execution are not implemented in this milestone.
-
-## Verification
-
-```sh
-node tests/model-router.mjs
-```
-
-The test suite uses mocked provider responses and a loopback HTTP server; it does not call external model APIs or require provider credentials.
-+scryptSync(password,salt,32).toString('hex'))"
-```
-
-Set the printed value as `AFA_LOGIN_PASSWORD_HASH` in the protected service environment. Set `AFA_ALLOWED_ORIGINS` to the exact HTTPS origin that serves the AFA app and proxies `/v1/*` to this router. The app must use same-origin requests with `credentials: 'same-origin'`; never add the router token to JavaScript, HTML, localStorage or sessionStorage.
-
-## API
-
-`GET /health` returns service readiness and provider configured/enabled booleans only. It does not test provider credentials or make billable calls.
-
-`GET /v1/providers/health` requires the bearer token. It probes Ollama's local `/api/tags` endpoint; remote providers are reported as configured-but-not-probed or approval-gated to avoid a hidden remote request or possible charge.
-
-`POST /v1/chat` requires `Authorization: Bearer <AFA_ROUTER_TOKEN>` and JSON:
-
-```json
-{
-  "messages": [
-    { "role": "user", "content": "Explain engineering stress." }
-  ],
-  "paidApproval": false
-}
-```
-
-Supported message roles: `system`, `user`, `assistant`. Maximum 24 messages, 12,000 characters per message, 24,000 combined characters and 32 KiB request body. Streaming, tools/function calls, image input, persistent conversation storage and agent execution are not implemented in this milestone.
-
-## Verification
-
-```sh
-node tests/model-router.mjs
-```
-
-The test suite uses mocked provider responses and a loopback HTTP server; it does not call external model APIs or require provider credentials.
+Run the repository's CI checks. Tests use loopback HTTP servers and controlled fake tool/provider adapters; they do not call paid model APIs or external compute.
