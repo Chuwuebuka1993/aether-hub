@@ -12,10 +12,10 @@ assert.match(html, /SAFE MODE/, 'safe execution state is visible');
 // Desktop controls must remain usable with keyboard, touch and assistive technology.
 assert.match(html, /:focus-visible/, 'interactive controls have a visible keyboard focus state');
 assert.match(html, /\.window\.active/, 'the focused window has a distinct visual state');
-assert.match(html, /aria-label="Application window"/, 'application windows have an accessible label');
+assert.match(html, /setAttribute\('aria-label','Application window'\)/, 'application windows have an accessible label');
 assert.match(html, /aria-pressed=/, 'taskbar buttons expose their selected state');
-assert.match(html, /Alt\+F4|e\.altKey&&e\.key==='F4'/, 'Alt+F4 closes the focused app window');
-assert.match(html, /Alt\+ArrowLeft|e\.altKey&&e\.key==='ArrowLeft'/, 'keyboard snapping is supported');
+assert.match(html, /Alt\+F4|e\.altKey&&\['F4'/, 'Alt+F4 closes the focused app window');
+assert.match(html, /Alt\+ArrowLeft|\['F4','ArrowLeft','ArrowRight'/, 'keyboard snapping is supported');
 assert.match(html, /data-act="close"[^>]*aria-label="Close window"/, 'window controls have accessible names');
 
 // Preserve the original AFA visual identity and compact responsive shell.
