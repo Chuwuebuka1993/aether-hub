@@ -344,7 +344,7 @@ export function createRouterServer(options = {}) {
       if (!originAllowed(origin)) return json(response, 403, { error: 'An approved Origin is required.' }, corsHeaders);
       if (!loginPassword) return json(response, 503, { error: 'Browser session login is not configured.' }, corsHeaders);
       const now = Date.now();
-      const ip = request.socket.remoteAddress || 'unknown';
+      const ip = request.headers['cf-connecting-ip'] || request.socket.remoteAddress || 'unknown';
       const recent = (loginState.get(ip) || []).filter(time => now - time < 15 * RATE_WINDOW_MS);
       if (recent.length >= 5) return json(response, 429, { error: 'Login rate limit exceeded.' }, corsHeaders);
       recent.push(now);
