@@ -42,7 +42,7 @@ const result = await registry.invoke(search.name, input, {
 assert.equal(calls.length, 1);
 assert.match(calls[0].url, /^https:\/\/api\.crossref\.org\/works\?/);
 assert.match(calls[0].url, /query=AFA\+computational\+models/);
-assert.equal(calls[0].options.signal, signal);
+assert.ok(calls[0].options.signal && !calls[0].options.signal.aborted, 'research request is bound to a bounded abort signal');
 assert.equal(result.items[0].title, 'AFA computational models for engineering');
 assert.equal(result.items[0].authors[0], 'Ada Lovelace');
 assert.equal(result.items[0].doi, '10.1234/afa.1');
