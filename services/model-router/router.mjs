@@ -59,19 +59,19 @@ export function safeProviderSummary(env = process.env) {
 
 function validateMessages(messages) {
   if (!Array.isArray(messages) || messages.length < 1 || messages.length > MAX_MESSAGES) {
-    throw new Error('messages must contain between 1 and 24 entries.');
+    throw Object.assign(new Error('messages must contain between 1 and 24 entries.'), { status: 400 });
   }
   let total = 0;
   const clean = messages.map((message) => {
     if (!message || !['system', 'user', 'assistant'].includes(message.role) || typeof message.content !== 'string') {
-      throw new Error('Each message needs a supported role and string content.');
+      throw Object.assign(new Error('Each message needs a supported role and string content.'), { status: 400 });
     }
     const content = message.content.trim();
-    if (!content || content.length > MAX_MESSAGE_CHARS) throw new Error('Message content is empty or too long.');
+    if (!content || content.length > MAX_MESSAGE_CHARS) throw Object.assign(new Error('Message content is empty or too long.'), { status: 400 });
     total += content.length;
     return { role: message.role, content };
   });
-  if (total > 24_000) throw new Error('Combined message content is too large.');
+  if (total > 24_000) throw Object.assign(new Error('Combined message content is too large.'), { status: 400 });
   return clean;
 }
 
@@ -80,9 +80,32 @@ function safeError(providerId, status) {
 }
 
 async function readJson(response) {
-  const text = await response.text();
-  if (text.length > 128 * 1024) throw new Error('Provider response exceeded the size limit.');
-  try { return JSON.parse(text); }
+  const limit = 128 * 1024;
+  const declared = Number(response.headers.get('content-length') || 0);
+  if (declared > limit) throw new Error('Provider response exceeded the size limit.');
+  if (!response.body?.getReader) {
+    const text = await response.text();
+    if (text.length > limit) throw new Error('Provider response exceeded the size limit.');
+    try { return JSON.parse(text); }
+    catch { throw new Error('Provider returned an invalid response.'); }
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      throw new Error('Provider response exceeded the size limit.');
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try { return JSON.parse(new TextDecoder().decode(bytes)); }
   catch { throw new Error('Provider returned an invalid response.'); }
 }
 
@@ -189,17 +212,19 @@ function safeTokenEqual(provided, expected) {
 function readRequestBody(request) {
   return new Promise((resolve, reject) => {
     let size = 0;
+    let tooLarge = false;
     const chunks = [];
     request.on('data', chunk => {
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
-        reject(Object.assign(new Error('Request body is too large.'), { status: 413 }));
-        request.destroy();
+        tooLarge = true;
+        chunks.length = 0;
         return;
       }
-      chunks.push(chunk);
+      if (!tooLarge) chunks.push(chunk);
     });
     request.on('end', () => {
+      if (tooLarge) return reject(Object.assign(new Error('Request body is too large.'), { status: 413 }));
       try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
       catch { reject(Object.assign(new Error('Request body must be valid JSON.'), { status: 400 })); }
     });
@@ -245,6 +270,7 @@ export function createRouterServer(options = {}) {
     if (!safeTokenEqual(provided, token)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
 
     const now = Date.now();
+    if (rateState.size > 10000) { for (const [key, times] of rateState) if (!times.some(time => now - time < RATE_WINDOW_MS)) rateState.delete(key); }
     const ip = request.socket.remoteAddress || 'unknown';
     const recent = (rateState.get(ip) || []).filter(time => now - time < RATE_WINDOW_MS);
     if (recent.length >= RATE_LIMIT) return json(response, 429, { error: 'Rate limit exceeded.' }, corsHeaders);
@@ -256,7 +282,7 @@ export function createRouterServer(options = {}) {
       const result = await routeChat(body, { env, fetchImpl });
       return json(response, 200, result, corsHeaders);
     } catch (error) {
-      const status = error.status || (error.message.includes('messages') || error.message.includes('Message') ? 400 : 503);
+      const status = error.status || 503;
       return json(response, status, { error: error.message }, corsHeaders);
     }
   });
