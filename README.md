@@ -54,7 +54,7 @@ AFA Memory is now an authenticated server-backed workspace, separate from device
 
 This remains a single-owner login system with a separate service-token namespace, not multi-account registration. The memory UI and backend are integrated in this development branch but are not deployed.
 
-The optional `research.crossref.search` tool is available only when the service operator adds `network` to `AFA_AGENT_TOOL_PERMISSIONS` (for example `read,write,network`). The Agent UI discovers this capability before enabling its network checkbox. The task must request `network`, and every Crossref request pauses for a separate approval. This tool searches Crossref scholarly metadata only; it is not a general browser or arbitrary web-fetch tool.
+The optional `research.crossref.search` tool is available only when the service operator adds `network` to `AFA_AGENT_TOOL_PERMISSIONS` (for example `read,write,network`). The Agent UI discovers this capability before enabling its network checkbox. The task must request `network`, and every Crossref request pauses for a separate approval. These tools search Crossref scholarly metadata and arXiv preprints only; it is not a general browser or arbitrary web-fetch tool.
 
 ## Deployment
 
