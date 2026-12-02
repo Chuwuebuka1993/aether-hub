@@ -12,6 +12,11 @@ const upstream = createServer((req, res) => {
     res.end(JSON.stringify({ authenticated: true, origin: req.headers.origin, cookie: req.headers.cookie, authorization: req.headers.authorization || null }));
     return;
   }
+  if (req.url.startsWith('/v1/memory/notes')) {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ notes: [] }));
+    return;
+  }
   if (req.url.startsWith('/v1/research/crossref')) {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ items: [{ title: 'AFA metadata result' }] }));
@@ -71,6 +76,14 @@ try {
   assert.deepEqual(await session.json(), {
     authenticated: true, origin: base, cookie: 'afa_session=browser', authorization: null
   });
+
+  const noteId = '123e4567-e89b-42d3-a456-426614174000';
+  assert.equal((await fetch(base + '/v1/memory/notes', { headers: { origin: base } })).status, 200);
+  assert.equal((await fetch(base + '/v1/memory/notes', {
+    method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Note', content: 'Text' })
+  })).status, 200);
+  assert.equal((await fetch(base + '/v1/memory/notes/' + noteId, { method: 'PUT', headers: { origin: base, 'content-type': 'application/json' }, body: '{}' })).status, 200);
+  assert.equal((await fetch(base + '/v1/memory/notes/' + noteId, { method: 'DELETE', headers: { origin: base } })).status, 200);
 
   const research = await fetch(base + '/v1/research/crossref?query=materials', {
     headers: { origin: base, cookie: 'afa_session=browser' }
