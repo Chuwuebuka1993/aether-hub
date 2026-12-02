@@ -63,12 +63,14 @@ Start with `node services/model-router/router.mjs`. The service binds to loopbac
 - `POST /v1/tasks`: create a task with `{ "prompt": "...", "permissions": ["read"] }`. Permissions default to read. The server rejects grants not enabled by `AFA_AGENT_TOOL_PERMISSIONS`.
 - `GET /v1/tasks`: list retained tasks.
 - `GET /v1/tasks/{id}`: inspect task status and any pending approval.
+- `GET /v1/workspace/list?path=.`: list typed file/directory entries in the configured private workspace.
+- `GET /v1/workspace/read?path=relative-file.txt`: read a bounded UTF-8 text file.
 - `POST /v1/tasks/{id}/cancel`: cancel queued/running/approval-waiting work.
 - `POST /v1/tasks/{id}/approvals/{approvalId}`: approve or deny a pending tool action using exactly `{ "approved": true }` or `{ "approved": false }`.
 
 Write/network/compute tool calls pause at `awaiting_approval` and cannot execute until the exact pending approval is accepted. The approval summary is sanitized and does not contain raw tool input. The task's permission grant and approval are separate controls.
 
-The workspace tools register only when `AFA_WORKSPACE_ROOT` is configured. They support bounded directory listing, UTF-8 text reads and approved writes. Paths are relative to the workspace and reject traversal, symlinks, hard links and special files. The workspace root is owner-only (`0700`); individual files created by AFA are owner-only (`0600`). Writes use an atomic temporary-file/rename sequence and are serialized within one service process. Defaults are 1 MiB per file, 100 MiB aggregate file size, 10,000 entries and 16 directory levels. Aggregate quota checks are repeated before each write. This does not provide a cross-process filesystem lock; run a single writer per workspace root and keep the root inaccessible to untrusted processes. No shell, arbitrary code execution, browser automation, network research or external submission tools are included.
+The authenticated Files API exposes read-only workspace listing and text reads only when `AFA_WORKSPACE_ROOT` is configured. It reuses the same confined workspace tools as the Agent; direct HTTP file writes are not exposed. The workspace tools register only when `AFA_WORKSPACE_ROOT` is configured. They support bounded directory listing, UTF-8 text reads and approved writes. Paths are relative to the workspace and reject traversal, symlinks, hard links and special files. The workspace root is owner-only (`0700`); individual files created by AFA are owner-only (`0600`). Writes use an atomic temporary-file/rename sequence and are serialized within one service process. Defaults are 1 MiB per file, 100 MiB aggregate file size, 10,000 entries and 16 directory levels. Aggregate quota checks are repeated before each write. This does not provide a cross-process filesystem lock; run a single writer per workspace root and keep the root inaccessible to untrusted processes. No shell, arbitrary code execution, browser automation, network research or external submission tools are included.
 
 ## Current limitations
 
