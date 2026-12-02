@@ -1,0 +1,40 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../hub.js', import.meta.url), 'utf8');
+const context = vm.createContext({});
+vm.runInContext(source, context, { filename: 'hub.js' });
+
+const apps = context.AFAHubCore.apps();
+const required = [
+  'ai', 'agent', 'research', 'forge', 'terminal', 'files',
+  'models', 'cloud', 'engineering', 'browser', 'memory', 'settings'
+];
+assert.deepEqual(Array.from(apps, app => app.id), required,
+  'the AFA workspace catalogue exposes the canonical twelve workspaces');
+
+for (const app of apps) {
+  assert.ok(app.name && app.group && app.status && app.description,
+    `workspace ${app.id} has a name, group, readiness state and capability boundary`);
+}
+
+const byId = Object.fromEntries(apps.map(app => [app.id, app]));
+assert.equal(byId.ai.target, 'models', 'AFA AI opens the model policy workspace without claiming inference');
+assert.equal(byId.research.target, 'research', 'AFA Research reuses the existing local research desk');
+assert.equal(byId.forge.target, 'studio', 'AFA Forge reuses the existing sandboxed scratchpad');
+assert.equal(byId.files.target, 'files', 'AFA Files reuses the local file picker');
+assert.equal(byId.models.status, 'policy-only', 'model routing remains honestly marked policy-only');
+assert.equal(byId.cloud.status, 'launchers-only', 'cloud compute remains honestly marked launchers-only');
+assert.equal(byId.terminal.status, 'not-connected', 'terminal execution is not advertised before a secure runtime exists');
+assert.equal(byId.agent.status, 'not-connected', 'agent execution is not advertised before a runtime exists');
+assert.equal(byId.memory.target, 'notes', 'AFA Memory uses the existing device-local notes store');
+
+assert.match(source, /hubAppDetail/, 'the Control Center explains selected workspace readiness');
+assert.match(source, /data-hub-app/, 'workspace cards are actionable');
+assert.match(html, /AFA HUB OS/, 'the existing AFA desktop shell remains the host');
+assert.match(html, /id="startgrid"/, 'the existing Start launcher remains present');
+assert.match(html, /id="tasks"/, 'the existing taskbar remains present');
+assert.match(html, /function adaptLayout/, 'phone and laptop adaptation remains present');
+console.log('AFA workspace catalogue tests passed');
