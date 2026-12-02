@@ -1,0 +1,49 @@
+name: Deploy AFA model gateway
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_origin:
+        description: "Exact HTTPS origin of the deployed AFA HUB app (for example https://your-app.example)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-gateway:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out selected branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate deployment inputs
+        env:
+          APP_ORIGIN: ${{ inputs.app_origin }}
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GATEWAY_TOKEN: ${{ secrets.AFA_GATEWAY_TOKEN }}
+        run: |
+          node -e "const u=new URL(process.env.APP_ORIGIN); if(u.protocol!=='https:' || u.origin!==process.env.APP_ORIGIN) process.exit(1)"
+          test -n "$CF_API_TOKEN"
+          test -n "$CF_ACCOUNT_ID"
+          test -n "$GATEWAY_TOKEN"
+      - name: Deploy gateway Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APP_ORIGIN: ${{ inputs.app_origin }}
+        run: npx --yes wrangler@4 deploy --config gateway/wrangler.toml --var "AFA_APP_ORIGIN:$APP_ORIGIN"
+      - name: Set gateway bearer secret
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GATEWAY_TOKEN: ${{ secrets.AFA_GATEWAY_TOKEN }}
+        run: printf '%s' "$GATEWAY_TOKEN" | npx --yes wrangler@4 secret put AFA_GATEWAY_TOKEN --config gateway/wrangler.toml
+      - name: Verify gateway liveness
+        run: |
+          curl --fail --silent --show-error https://afa-model-gateway.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev/health
