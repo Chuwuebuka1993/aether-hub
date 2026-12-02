@@ -2,7 +2,7 @@ name: AFA HUB OS verification
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'afa/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
