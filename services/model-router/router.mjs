@@ -7,6 +7,7 @@ import { createToolRegistry } from '../tool-runtime/registry.mjs';
 import { createWorkspaceTools } from '../tool-runtime/workspace.mjs';
 import { createSqliteTaskStore } from '../agent-runtime/task-store.mjs';
 import { createSqliteMemoryStore } from '../agent-runtime/memory-store.mjs';
+import { createSqliteAuditStore } from '../agent-runtime/audit-store.mjs';
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_MESSAGES = 24;
@@ -302,7 +303,8 @@ export function createRouterServer(options = {}) {
   const researchRateState = new Map();
   const taskCreateState = new Map();
   const cookieName = 'afa_session';
-  const toolRegistry = options.toolRegistry || createToolRegistry();
+  const auditStore = options.auditStore || null;
+  const toolRegistry = options.toolRegistry || createToolRegistry({ auditStore });
   const taskStore = options.taskStore || (options.env ? null : createSqliteTaskStore({
     filename: env.AFA_TASK_DB_PATH || './data/afa-tasks.sqlite'
   }));
@@ -591,6 +593,25 @@ export function createRouterServer(options = {}) {
       }
     }
 
+    if (request.method === 'GET' && url.pathname === '/v1/audit') {
+      if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
+      if (principalFor(request) !== 'account:primary') {
+        return json(response, 403, { error: 'Private audit history is available only to the owner account.' }, corsHeaders);
+      }
+      if (!originAllowed(origin)) return json(response, 403, { error: 'An approved Origin is required for audit access.' }, corsHeaders);
+      if (!auditStore) return json(response, 503, { error: 'Durable audit storage is disabled.' }, corsHeaders);
+      const limits = url.searchParams.getAll('limit');
+      const taskIds = url.searchParams.getAll('taskId');
+      const limit = limits.length ? Number(limits[0]) : 100;
+      if (limits.length > 1 || !Number.isInteger(limit) || limit < 1 || limit > 500 ||
+          taskIds.length > 1 || (taskIds[0] && taskIds[0].length > 80)) {
+        return json(response, 400, { error: 'Audit query parameters are invalid.' }, corsHeaders);
+      }
+      return json(response, 200, {
+        events: auditStore.list('account:primary', { limit, taskId: taskIds[0] || undefined })
+      }, corsHeaders);
+    }
+
     const taskApprovalPath = /^\/v1\/tasks\/([a-f0-9-]+)\/approvals\/([a-f0-9-]+)$/.exec(url.pathname);
     const taskPath = /^\/v1\/tasks(?:\/([a-f0-9-]+)(?:\/(cancel))?)?$/.exec(url.pathname);
     if ((taskPath || taskApprovalPath) && ['GET', 'POST'].includes(request.method)) {
@@ -678,7 +699,7 @@ export function createRouterServer(options = {}) {
       return json(response, status, { error: error.message }, corsHeaders);
     }
   });
-  server.on('close', () => { agentRuntime.close(); memoryStore?.close?.(); });
+  server.on('close', () => { agentRuntime.close(); memoryStore?.close?.(); auditStore?.close?.(); });
   return server;
 }
 
@@ -687,7 +708,10 @@ if (import.meta.url === new URL(process.argv[1] || '', 'file:').href) {
   const memoryStore = env.AFA_MEMORY_ENABLED === 'false' ? null : createSqliteMemoryStore({
     filename: env.AFA_MEMORY_DB_PATH || './data/afa-memory.sqlite'
   });
-  const server = createRouterServer({ env, memoryStore });
+  const auditStore = env.AFA_AUDIT_ENABLED === 'false' ? null : createSqliteAuditStore({
+    filename: env.AFA_AUDIT_DB_PATH || './data/afa-audit.sqlite'
+  });
+  const server = createRouterServer({ env, memoryStore, auditStore });
   const port = Number(process.env.PORT) || 8787;
   const host = process.env.HOST || '127.0.0.1';
   server.listen(port, host, () => {
