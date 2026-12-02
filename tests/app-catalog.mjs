@@ -45,6 +45,8 @@ assert.match(html, /\['settings','AFA Settings'/, 'AFA Settings is available fro
 assert.match(html, /if\(id==='agent'\)/, 'AFA Agent workspace is mounted in the desktop shell');
 assert.match(html, /\.\/v1\/tasks/, 'AFA Agent uses the same-origin task API');
 assert.match(html, /agentAllowWrite/, 'AFA Agent exposes a per-task write grant');
+assert.match(html, /agentAllowNetwork/, 'AFA Agent exposes an opt-in network research grant');
+assert.ok(html.includes('./v1/agent/capabilities'), 'AFA Agent discovers server-enabled permissions before enabling optional tools');
 assert.match(html, /approvals\//, 'AFA Agent exposes explicit write approval actions');
 assert.match(html, /durably|SQLite|persist/i, 'AFA Agent explains durable task retention and restart recovery');
 assert.equal(context.AFAHubUI.mount('agent', {}), true, 'Agent is a recognized AFA workspace');
