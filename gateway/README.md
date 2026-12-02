@@ -47,3 +47,19 @@ The Worker rejects arbitrary URLs, oversized requests, unallowlisted Cloudflare 
 ## Deployment
 
 Deploy this directory as its own Worker. Do not merge this Worker into the static asset Worker. Configure the secrets and variables above in Cloudflare before connecting the UI. The current development branch is not deployed. A deployment is not complete until the Worker is deployed, its health endpoint responds, authenticated provider discovery succeeds, and a real low-cost or free-tier smoke test is completed.
+
+## Repository deployment workflow
+
+The repository includes a manually triggered GitHub Actions workflow at `.github/workflows/deploy-gateway.yml`. It deploys this Worker from the selected branch and then installs the runtime bearer token as an encrypted Cloudflare Worker secret.
+
+Required GitHub repository Actions secrets:
+
+- `CLOUDFLARE_API_TOKEN`: account-scoped Cloudflare API token with permission to deploy Workers and configure bindings.
+- `CLOUDFLARE_ACCOUNT_ID`: Cloudflare account identifier (not an API key).
+- `AFA_GATEWAY_TOKEN`: a separate, long random bearer token used by the AFA HUB client to authenticate to this gateway. Generate it locally (for example, with `openssl rand -hex 32`) and add it directly to GitHub Secrets. Never paste it into chat or commit it.
+
+When manually running the workflow, provide:
+- `app_origin`: the exact HTTPS origin of the deployed AFA HUB frontend, without a path or trailing slash.
+- `workers_subdomain`: the account-level `workers.dev` subdomain shown in Cloudflare (for example, `afa-hub`). The gateway health URL is `https://afa-model-gateway.<workers_subdomain>.workers.dev/health`.
+
+The workflow does not configure any paid provider keys or enable paid inference. Keep Cloudflare and Gemini model allowlists empty until the chosen models and their actual account billing eligibility have been checked. A successful deployment and `/health` response prove only that the Worker is live; provider discovery and a real inference smoke test are separate checks.
