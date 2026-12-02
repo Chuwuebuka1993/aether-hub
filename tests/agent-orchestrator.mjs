@@ -55,7 +55,7 @@ const tools = [{ name: 'workspace.read', description: 'Read a text file.', permi
       { id: 'two', name: 'workspace.read', arguments: { path: 'b' } }
     ] })
   });
-  await assert.rejects(execute('too many', { signal: new AbortController().signal, requestTool: async () => { calls++; return 'x'; } }), /limit/i);
+  await assert.rejects(execute('too many', { signal: new AbortController().signal, requestTool: async () => { calls++; return 'x'; } }), /budget|limit/i);
   assert.equal(calls, 0, 'the complete proposal is checked before any tool executes');
 }
 
