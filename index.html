@@ -65,7 +65,7 @@ function act(id,a){let w=windows.get(id);if(!w)return;let e=w.el;if(a==='close')
 document.addEventListener('pointermove',e=>{if(drag){const maxLeft=Math.max(0,innerWidth-drag.el.offsetWidth);const maxTop=Math.max(46,innerHeight-drag.el.offsetHeight-62);drag.el.style.left=Math.min(maxLeft,Math.max(0,e.clientX-drag.x))+'px';drag.el.style.top=Math.min(maxTop,Math.max(46,e.clientY-drag.y))+'px'}});document.addEventListener('pointerup',()=>drag=null);
 function populate(id,b){
 if(id==='ai'){
-b.innerHTML='<h3>AFA AI</h3><p class="muted">Authenticated model workspace · requests use the same-origin AFA API. The router token never enters this browser.</p><div class="hub-panel"><div class="hub-row"><b>Session</b><span id="aiStatus" class="hub-disconnected">CHECKING</span></div><div id="aiLogin"><label class="muted" for="aiPassword">Owner password</label><input id="aiPassword" type="password" autocomplete="current-password" minlength="12" style="width:100%;margin:6px 0" placeholder="Enter your AFA owner password"><button class="btn" id="aiLoginButton">Sign in</button></div><div id="aiChat" class="hidden"><label class="muted" for="aiPrompt">Message</label><textarea id="aiPrompt" placeholder="Ask an engineering or research question…" style="min-height:100px;margin:6px 0"></textarea><div class="hub-actions"><button class="btn" id="aiSend">Send to AFA Router</button><button class="btn secondary" id="aiLogout">Sign out</button></div><div id="aiReply" class="hub-note" aria-live="polite">Ready when a message is submitted.</div></div><p id="aiError" class="hub-note" aria-live="polite">Checking the AFA session endpoint…</p></div><button class="btn secondary" id="openModels">Open provider policy</button>';
+b.innerHTML='<h3>AFA AI</h3><p class="muted">Authenticated model workspace · requests use the same-origin AFA API. The router token never enters this browser.</p><div class="hub-panel"><div class="hub-row"><b>Session</b><span id="aiStatus" class="hub-disconnected">CHECKING</span></div><div id="aiLogin"><label class="muted" for="aiPassword">Owner password</label><input id="aiPassword" type="password" autocomplete="current-password" minlength="12" style="width:100%;margin:6px 0" placeholder="Enter your AFA owner password"><button class="btn" id="aiLoginButton">Sign in</button></div><div id="aiChat" class="hidden"><label class="muted" for="aiPrompt">Message</label><textarea id="aiPrompt" placeholder="Ask an engineering or research question…" style="min-height:100px;margin:6px 0"></textarea><div class="hub-actions"><button class="btn" id="aiSend">Send to AFA Router</button><button class="btn secondary" id="aiLogout">Sign out</button></div><div id="aiReply" class="hub-note" aria-live="polite">Ready when a message is submitted.</div></div><p id="aiError" class="hub-note" aria-live="polite">Checking the AFA session endpoint…</p></div><button class="btn secondary" id="openModels">Open provider policy</button> <button class="btn secondary" id="aiProviderHealth">Check provider health</button><div id="aiProviderResults" class="hub-panel" aria-live="polite">Provider status has not been checked.</div>';
 const status=$('aiStatus'),login=$('aiLogin'),chat=$('aiChat'),error=$('aiError'),reply=$('aiReply');
 let authenticated=false;
 function setSession(value){authenticated=value;status.textContent=value?'AUTHENTICATED':'SIGNED OUT';status.className=value?'hub-ready':'hub-disconnected';login.classList.toggle('hidden',value);chat.classList.toggle('hidden',!value);if(value)error.textContent='Session active. Requests are sent to the configured same-origin router; paid fallback is not approved.'}
@@ -74,6 +74,24 @@ $('aiLoginButton').onclick=async()=>{error.textContent='Authenticating…';try{c
 $('aiLogout').onclick=async()=>{try{await fetch('./v1/session/logout',{method:'POST',credentials:'same-origin'});}finally{setSession(false);reply.textContent='Signed out.'}};
 $('aiSend').onclick=async()=>{const prompt=$('aiPrompt').value.trim();if(!authenticated||!prompt){error.textContent='Sign in and enter a message first.';return}reply.textContent='Routing through the configured free-first provider order…';$('aiSend').disabled=true;try{const response=await fetch('./v1/chat',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:prompt}],paidApproval:false})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Router request failed.');reply.textContent='Provider: '+data.provider+' · Model: '+data.model+'\\n\\n'+data.content}catch(e){reply.textContent=e.message;if(e.message==='Unauthorized.')setSession(false)}finally{$('aiSend').disabled=false}};
 $('openModels').onclick=()=>window.dispatchEvent(new CustomEvent('afa:open-app',{detail:'models'}));
+$('aiProviderHealth').onclick=async()=>{
+const button=$('aiProviderHealth'),results=$('aiProviderResults');
+if(!authenticated){results.textContent='Sign in before checking provider health.';return}
+button.disabled=true;results.textContent='Checking configured providers…';
+try{
+const response=await fetch('./v1/providers/health',{credentials:'same-origin',cache:'no-store'});
+const data=await response.json();if(!response.ok)throw new Error(data.error||'Provider health check failed.');
+results.replaceChildren();
+for(const provider of data.providers||[]){
+const row=document.createElement('div');row.className='hub-row';
+const name=document.createElement('b');name.textContent=provider.name+' · '+provider.costClass;
+const state=document.createElement('span');state.className='hub-status';state.textContent=provider.health+' · '+(provider.enabled?'enabled':'not enabled');
+row.append(name,state);results.append(row);
+}
+if(!data.providers?.length)results.textContent='No providers are configured.';
+}catch(error){results.textContent=error.message;if(error.message==='Unauthorized.')setSession(false)}
+finally{button.disabled=false}
+};
 refreshSession();
 }
 else if(id==='agent'){
