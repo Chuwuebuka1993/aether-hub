@@ -33,7 +33,7 @@ Provider settings:
 
 Agent settings:
 - `AFA_AGENT_CONCURRENCY`: 1–4, default 1.
-- `AFA_AGENT_MAX_TASKS`: 1–500, default 100.
+- `AFA_AGENT_MAX_TASKS`: 1–500, default 100.\n- `AFA_AGENT_APPROVAL_TIMEOUT_MS`: 10 ms–15 minutes, default 300000 ms (five minutes).
 - `AFA_AGENT_TOOL_PERMISSIONS`: server maximum permission classes. Defaults to `read,write`; network and compute are not enabled by this default.
 - `AFA_WORKSPACE_ROOT`: optional existing directory that becomes the confined workspace root. If unset, no workspace tools are registered. The root and its parent directories must be protected by the service operator.
 
