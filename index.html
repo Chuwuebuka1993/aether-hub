@@ -252,7 +252,56 @@ $('workspacePath').onkeydown=e=>{if(e.key==='Enter')browseWorkspace()};
 $('workspaceUp').onclick=()=>{const parts=$('workspacePath').value.split('/').filter(Boolean);parts.pop();browseWorkspace(parts.join('/')||'.')};
 browseWorkspace('.');
 }
-else if(id==='notes'){b.innerHTML='<p class="muted">Saved only in this browser on this device; not a cloud account vault.</p><textarea id="notes" placeholder="Your notes…"></textarea><button class="btn" id="save">Save notes</button>'; $('notes').value=localStorage.getItem('afa.notes')||'';$('save').onclick=()=>{localStorage.setItem('afa.notes',$('notes').value);toast('Saved on this device')}}
+else if(id==='notes'){
+b.innerHTML='<p class="muted">Local-first memory. Device storage is the default. Server sync happens only when you press Sync. Server copies are plaintext in a private SQLite file; they are not end-to-end encrypted.</p><label>Notebook title<input id="memoryTitle" maxlength="120" style="width:100%"></label><textarea id="notes" placeholder="Engineering observations, project decisions and research notes…"></textarea><div class="hub-actions"><button class="btn" id="save">Save on device</button><button class="btn" id="syncMemory">Sync to private AFA server</button><button class="btn secondary" id="loadMemory">Load server copy</button><button class="btn secondary" id="deleteMemory">Delete server copy</button></div><p id="memoryStatus" class="hub-note" aria-live="polite">Local-only mode until you choose to sync.</p>';
+$('memoryTitle').value=localStorage.getItem('afa.memory.title')||'AFA Memory Notebook';
+$('notes').value=localStorage.getItem('afa.notes')||'';
+function saveLocalMemory(){localStorage.setItem('afa.notes',$('notes').value);localStorage.setItem('afa.memory.title',$('memoryTitle').value);toast('Saved on this device')}
+$('save').onclick=saveLocalMemory;
+async function memoryRequest(path,method='GET',payload){
+const options={method,credentials:'same-origin',cache:'no-store',headers:{}};
+if(payload!==undefined){options.headers['content-type']='application/json';options.body=JSON.stringify(payload)}
+const response=await fetch('./v1/memory/notes'+path,options);
+const data=await response.json().catch(()=>({error:'AFA Memory returned an invalid response.'}));
+if(!response.ok)throw new Error(data.error||'AFA Memory request failed.');
+return data;
+}
+$('syncMemory').onclick=async()=>{
+const title=$('memoryTitle').value.trim(),content=$('notes').value;
+if(!title||!content.trim()){$('memoryStatus').textContent='Enter a notebook title and some content before syncing.';return}
+const button=$('syncMemory');button.disabled=true;$('memoryStatus').textContent='Syncing to the private AFA server…';
+try{
+let id=localStorage.getItem('afa.memory.serverNoteId'),data;
+if(id){
+try{data=await memoryRequest('/'+encodeURIComponent(id),'PUT',{title,content,tags:['notebook']})}
+catch(error){if(!error.message.includes('not found'))throw error;data=await memoryRequest('','POST',{title,content,tags:['notebook']})}
+}else data=await memoryRequest('','POST',{title,content,tags:['notebook']});
+localStorage.setItem('afa.memory.serverNoteId',data.note.id);saveLocalMemory();$('memoryStatus').textContent='Private server copy updated · '+data.note.updatedAt;
+}catch(error){$('memoryStatus').textContent=error.message}
+finally{button.disabled=false}
+};
+$('loadMemory').onclick=async()=>{
+const button=$('loadMemory');button.disabled=true;$('memoryStatus').textContent='Loading private server memory…';
+try{
+const data=await memoryRequest('');const id=localStorage.getItem('afa.memory.serverNoteId');
+const note=(data.notes||[]).find(item=>item.id===id)||(data.notes||[])[0];
+if(!note){$('memoryStatus').textContent='No server notes found. Your device-local notes are unchanged.';return}
+localStorage.setItem('afa.memory.serverNoteId',note.id);$('memoryTitle').value=note.title;$('notes').value=note.content;saveLocalMemory();$('memoryStatus').textContent='Loaded server copy · '+note.updatedAt;
+}catch(error){$('memoryStatus').textContent=error.message}
+finally{button.disabled=false}
+};
+$('deleteMemory').onclick=async()=>{
+if(!window.confirm('Delete the private server copy? Your device-local notes will remain.'))return;
+const button=$('deleteMemory');button.disabled=true;
+try{
+let id=localStorage.getItem('afa.memory.serverNoteId');
+if(!id){const data=await memoryRequest('');id=data.notes?.[0]?.id||null}
+if(!id){$('memoryStatus').textContent='No server copy found.';return}
+await memoryRequest('/'+encodeURIComponent(id),'DELETE');localStorage.removeItem('afa.memory.serverNoteId');$('memoryStatus').textContent='Server copy deleted. Device-local notes remain.';
+}catch(error){$('memoryStatus').textContent=error.message}
+finally{button.disabled=false}
+};
+}
 else if(id==='clipboard'){b.innerHTML='<p class="muted">Clipboard is not read automatically. Paste snippets here to save them.</p><textarea id="clip" placeholder="Paste text…"></textarea><button class="btn" id="add">Save snippet</button><div id="clipList"></div>';$('add').onclick=()=>{let a=JSON.parse(localStorage.getItem('afa.clips')||'[]');if($('clip').value.trim())a.unshift($('clip').value.trim());localStorage.setItem('afa.clips',JSON.stringify(a.slice(0,10)));$('clip').value='';renderClips()};renderClips()}
 else if(id==='calculator'){b.innerHTML='<p class="muted">Safe expression parser · operators + − × ÷ % ^ · parentheses · pi/e · sqrt, abs, sin, cos, tan, ln, log, min, max</p><input id="calc" style="width:100%;font-size:20px" placeholder="sqrt(81) + 2^3"><button class="btn" id="calculate">Calculate</button><p id="result" aria-live="polite"></p>';$('calculate').onclick=()=>{try{$('result').textContent=String(evaluateMathExpression($('calc').value))}catch(e){$('result').textContent=e.message}}}
 else if(id==='engineering'){b.innerHTML='<h3>Tensile test calculator</h3><p class="muted">Enter measured specimen values. Uses σ = F/A₀, ε = ΔL/L₀, and Esec = σ/ε. Stress is N/mm² (MPa); interpret the secant modulus as Young’s modulus only within the material’s linear-elastic range.</p><div class="grid"><label>Force (N)<input id="engForce" type="number" min="0" step="any" value="1000"></label><label>Original area (mm²)<input id="engArea" type="number" min="0" step="any" value="50"></label><label>Original length (mm)<input id="engLength" type="number" min="0" step="any" value="100"></label><label>Extension (mm)<input id="engExtension" type="number" min="0" step="any" value="0.5"></label></div><button class="btn" id="engCalculate">Calculate properties</button><div class="tile" id="engResult" aria-live="polite">Results appear here.</div><button class="btn secondary" id="engSave">Save to project notes</button> <button class="btn secondary" id="engExport">Export result</button><section class="hub-panel"><h3>Machining calculations · Metric</h3><p class="muted">Enter cutting data from the toolmaker or material recommendation. Spindle speed is theoretical; respect machine limits and tool specifications.</p><div class="grid"><label>Cutting speed Vc (m/min)<input id="machVc" type="number" min="0" step="any" value="120"></label><label>Diameter D (mm)<input id="machDiameter" type="number" min="0" step="any" value="20"></label><label>Turning feed f (mm/rev)<input id="machTurningFeed" type="number" min="0" step="any" value="0.2"></label><label>Milling feed per tooth fz (mm/tooth)<input id="machFeedTooth" type="number" min="0" step="any" value="0.05"></label><label>Flutes / teeth z<input id="machTeeth" type="number" min="1" step="1" value="4"></label><label>Thread major diameter (mm)<input id="machThreadDia" type="number" min="0" step="any" value="10"></label><label>Thread pitch (mm)<input id="machPitch" type="number" min="0" step="any" value="1.5"></label><label>Axial depth ap (mm)<input id="machAp" type="number" min="0" step="any" value="2"></label><label>Radial width ae (mm)<input id="machAe" type="number" min="0" step="any" value="10"></label></div><button class="btn" id="machCalculate">Calculate machining values</button><pre id="machResult" class="hub-note" style="white-space:pre-wrap">Machining results appear here.</pre><p class="muted">Metric tap-drill estimate uses Dmajor − pitch as a quick approximation only. Confirm the exact drill from the applicable thread standard and tap manufacturer chart.</p></section>';$('engCalculate').onclick=()=>{try{const force=Number($('engForce').value),area=Number($('engArea').value),length=Number($('engLength').value),extension=Number($('engExtension').value);const properties=calculateTensileProperties(force,area,length,extension);const stress=properties.stressMPa,strain=properties.strain,modulus=properties.modulusMPa;const report='AFA HUB OS — Tensile Test Calculation\nForce: '+force+' N\nOriginal area: '+area+' mm²\nOriginal length: '+length+' mm\nExtension: '+extension+' mm\nEngineering stress: '+stress.toFixed(6)+' MPa\nEngineering strain: '+strain.toFixed(8)+' (dimensionless)\nSecant modulus: '+(modulus===null?'Undefined at zero strain':modulus.toFixed(6)+' MPa');$('engResult').textContent=report;$('engResult').dataset.report=report}catch(e){$('engResult').textContent=e.message;$('engResult').dataset.report=''}};$('engSave').onclick=()=>{const report=$('engResult').dataset.report;if(!report)return toast('Calculate a valid result first');localStorage.setItem('afa.engineering',report);toast('Calculation saved on this device')};$('engExport').onclick=()=>{const report=$('engResult').dataset.report;if(!report)return toast('Calculate a valid result first');const url=URL.createObjectURL(new Blob([report],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='afa-tensile-calculation.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};const saved=localStorage.getItem('afa.engineering');if(saved)$('engResult').textContent=saved;
