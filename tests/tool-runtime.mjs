@@ -100,4 +100,18 @@ import { createWorkspaceTools } from '../services/tool-runtime/workspace.mjs';
   assert.equal(registry.audit()[0].taskId, 'task-audit-42', 'audit events are attributable to their task');
 }
 
+
+{
+  const registry = createToolRegistry();
+  registry.register({
+    name: 'describe.schema', description: 'Schema visibility.', permission: 'read',
+    schema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false },
+    handler: async () => 'ok'
+  });
+  const descriptors = registry.describe();
+  assert.equal(descriptors[0].schema.properties.path.type, 'string');
+  descriptors[0].schema.properties.path.type = 'number';
+  assert.equal(registry.describe()[0].schema.properties.path.type, 'string', 'planner schema copies cannot mutate the registry');
+}
+
 console.log('AFA tool registry and workspace security tests passed');
