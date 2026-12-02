@@ -452,7 +452,7 @@ export function createRouterServer(options = {}) {
         const memories = memoryStore.list(ownerId, {
           query: url.searchParams.get('q') || '',
           limit: Number(url.searchParams.get('limit')) || 20
-        });
+        }).map(({ ownerId: _ownerId, ...memory }) => memory);
         return json(response, 200, { memories }, corsHeaders);
       }
       if (request.method === 'POST' && !memoryPath) {
@@ -463,7 +463,7 @@ export function createRouterServer(options = {}) {
               !['title', 'content'].every(key => Object.hasOwn(body, key))) {
             return json(response, 400, { error: 'Memory body must contain title and content, with optional tags only.' }, corsHeaders);
           }
-          const memory = memoryStore.create({ ownerId, title: body.title, content: body.content, tags: body.tags || [] });
+          const { ownerId: _ownerId, ...memory } = memoryStore.create({ ownerId, title: body.title, content: body.content, tags: body.tags || [] });
           return json(response, 201, { memory }, corsHeaders);
         } catch (error) {
           return json(response, 400, { error: error.message }, corsHeaders);
