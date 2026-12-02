@@ -9,7 +9,7 @@ const root = await mkdtemp(join(tmpdir(), 'afa-local-gateway-'));
 const upstream = createServer((req, res) => {
   if (req.url === '/v1/session') {
     res.writeHead(200, { 'content-type': 'application/json', 'set-cookie': 'afa_session=test; HttpOnly; SameSite=Strict' });
-    res.end(JSON.stringify({ authenticated: true, origin: req.headers.origin, cookie: req.headers.cookie }));
+    res.end(JSON.stringify({ authenticated: true, origin: req.headers.origin, cookie: req.headers.cookie, authorization: req.headers.authorization || null }));
     return;
   }
   if (req.url === '/v1/tasks') {
@@ -48,12 +48,12 @@ try {
   assert.equal((await fetch(base + '/v1/session', { method: 'POST' })).status, 404);
 
   const session = await fetch(base + '/v1/session', {
-    headers: { origin: base, cookie: 'afa_session=browser' }
+    headers: { origin: base, cookie: 'afa_session=browser', authorization: 'Bearer must-not-forward' }
   });
   assert.equal(session.status, 200);
   assert.equal(session.headers.get('set-cookie').includes('HttpOnly'), true);
   assert.deepEqual(await session.json(), {
-    authenticated: true, origin: base, cookie: 'afa_session=browser'
+    authenticated: true, origin: base, cookie: 'afa_session=browser', authorization: null
   });
 
   const task = await fetch(base + '/v1/tasks', {
