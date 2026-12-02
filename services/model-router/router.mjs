@@ -57,6 +57,24 @@ export function safeProviderSummary(env = process.env) {
   }));
 }
 
+export async function probeProviderHealth(env = process.env, fetchImpl = fetch) {
+  const summary = safeProviderSummary(env);
+  const ollama = providerConfig(env).find(item => item.id === 'ollama');
+  return Promise.all(summary.map(async item => {
+    if (item.id === 'ollama') {
+      if (!item.configured) return { ...item, health: 'disabled' };
+      try {
+        const response = await requestWithTimeout(fetchImpl, ollama.baseUrl + '/api/tags', { method: 'GET' }, 4000);
+        return { ...item, health: response.ok ? 'reachable' : 'unreachable' };
+      } catch {
+        return { ...item, health: 'unreachable' };
+      }
+    }
+    if (!item.configured) return { ...item, health: 'not-configured' };
+    return { ...item, health: item.enabled ? 'configured-not-probed' : 'approval-gated' };
+  }));
+}
+
 function validateMessages(messages) {
   if (!Array.isArray(messages) || messages.length < 1 || messages.length > MAX_MESSAGES) {
     throw Object.assign(new Error('messages must contain between 1 and 24 entries.'), { status: 400 });
@@ -239,7 +257,7 @@ export function createRouterServer(options = {}) {
   if (typeof token !== 'string' || token.length < 32) {
     throw new Error('AFA_ROUTER_TOKEN must be configured with at least 32 characters.');
   }
-  const allowedOrigins = new Set(String(env.AFA_ALLOWED_ORIGINS || '').split(',').map(item => item.trim()).filter(Boolean));
+  providerConfig(env); // Fail fast on malformed provider URLs before accepting requests.\n  const allowedOrigins = new Set(String(env.AFA_ALLOWED_ORIGINS || '').split(',').map(item => item.trim()).filter(Boolean));
   const rateState = new Map();
 
   return createServer(async (request, response) => {
@@ -261,13 +279,20 @@ export function createRouterServer(options = {}) {
     if (request.method === 'GET' && url.pathname === '/health') {
       return json(response, 200, { service: 'afa-model-router', status: 'ready', providers: safeProviderSummary(env) }, corsHeaders);
     }
-    if (request.method !== 'POST' || url.pathname !== '/v1/chat') {
-      return json(response, 404, { error: 'Not found.' }, corsHeaders);
-    }
 
     const authorization = request.headers.authorization || '';
     const provided = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
-    if (!safeTokenEqual(provided, token)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
+    const authenticated = safeTokenEqual(provided, token);
+
+    if (request.method === 'GET' && url.pathname === '/v1/providers/health') {
+      if (!authenticated) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
+      const providers = await probeProviderHealth(env, fetchImpl);
+      return json(response, 200, { providers }, corsHeaders);
+    }
+    if (request.method !== 'POST' || url.pathname !== '/v1/chat') {
+      return json(response, 404, { error: 'Not found.' }, corsHeaders);
+    }
+    if (!authenticated) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
 
     const now = Date.now();
     if (rateState.size > 10000) { for (const [key, times] of rateState) if (!times.some(time => now - time < RATE_WINDOW_MS)) rateState.delete(key); }
