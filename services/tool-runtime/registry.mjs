@@ -87,10 +87,25 @@ export function createToolRegistry(options = {}) {
       description: definition.description.slice(0, 240),
       permission: definition.permission,
       schema: structuredClone(definition.schema),
-      handler: definition.handler
+      handler: definition.handler,
+      approvalSummary: typeof definition.approvalSummary === 'function' ? definition.approvalSummary : null
     });
     tools.set(tool.name, tool);
     return Object.freeze({ name: tool.name, description: tool.description, permission: tool.permission });
+  }
+
+  function preview(name, input) {
+    const tool = tools.get(name);
+    if (!tool) throw new Error('Tool is not registered.');
+    try { validateSchema(input, tool.schema); }
+    catch { throw new Error('Tool input failed schema validation.'); }
+    let summary = tool.description;
+    if (tool.approvalSummary) {
+      try { summary = tool.approvalSummary(structuredClone(input)); }
+      catch { throw new Error('Tool approval preview could not be generated.'); }
+    }
+    if (typeof summary !== 'string' || !summary.trim()) summary = tool.description;
+    return Object.freeze({ name: tool.name, permission: tool.permission, summary: summary.slice(0, 240) });
   }
 
   async function invoke(name, input, context = {}) {
@@ -130,6 +145,7 @@ export function createToolRegistry(options = {}) {
   return Object.freeze({
     register,
     list: () => [...tools.values()].map(({ name, description, permission }) => ({ name, description, permission })),
+    preview,
     invoke,
     audit: () => audit.map(event => ({ ...event }))
   });
