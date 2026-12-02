@@ -15,10 +15,11 @@ export default {
       'GET /v1/tasks',
       'POST /v1/tasks'
     ]);
-    const memoryApiRoute = /^\\/v1\\/memory\\/notes(?:\\/[0-9a-f-]{36})?$/i.test(url.pathname) &&
-      ((request.method === 'GET' && url.pathname.startsWith('/v1/memory/notes')) ||
-       (request.method === 'PUT' && url.pathname !== '/v1/memory/notes') ||
-       (request.method === 'DELETE' && url.pathname !== '/v1/memory/notes'));
+    const memoryPrefix = '/v1/memory/notes';
+    const memoryId = url.pathname.startsWith(memoryPrefix + '/') ? url.pathname.slice(memoryPrefix.length + 1) : '';
+    const memoryIdValid = memoryId.length === 36 && memoryId.split('').every(character => '0123456789abcdef-'.includes(character.toLowerCase()));
+    const memoryApiRoute = (url.pathname === memoryPrefix && ['GET', 'POST'].includes(request.method)) ||
+      (memoryIdValid && ['GET', 'PUT', 'DELETE'].includes(request.method));
     const taskApiRoute = /^\/v1\/tasks\/[a-f0-9-]+(?:\/cancel|\/approvals\/[a-f0-9-]+)?$/.test(url.pathname) &&
       ((request.method === 'GET' && !url.pathname.endsWith('/cancel') && !url.pathname.includes('/approvals/')) ||
        (request.method === 'POST' && (url.pathname.endsWith('/cancel') || url.pathname.includes('/approvals/'))));
