@@ -501,7 +501,13 @@ export function createRouterServer(options = {}) {
       } catch {
         return json(response, 502, { error: 'Crossref returned invalid metadata.' }, corsHeaders);
       }
-      const clean = (value, limit) => String(value || '').replace(/[\\u0000-\\u001f\\u007f]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, limit);
+      const clean = (value, limit) => {
+        const text = Array.from(String(value || ''), character => {
+          const code = character.charCodeAt(0);
+          return code < 32 || code === 127 ? ' ' : character;
+        }).join('');
+        return text.split(' ').filter(Boolean).join(' ').trim().slice(0, limit);
+      };
       const items = (Array.isArray(raw?.message?.items) ? raw.message.items : []).slice(0, 10).map(item => {
         const doi = clean(item?.DOI, 200);
         let safeUrl = null;
@@ -509,7 +515,7 @@ export function createRouterServer(options = {}) {
           const parsed = new URL(String(item?.URL || ''));
           if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) safeUrl = parsed.href.slice(0, 2048);
         } catch {}
-        if (!safeUrl && /^10\\.\\d{4,9}\\/[^\\s<>]+$/.test(doi)) safeUrl = 'https://doi.org/' + doi;
+        if (!safeUrl && doi.startsWith('10.') && doi.includes('/') && !doi.includes(' ') && !doi.includes('<') && !doi.includes('>')) safeUrl = 'https://doi.org/' + doi;
         const dateParts = item?.published?.['date-parts']?.[0];
         return {
           title: clean(Array.isArray(item?.title) ? item.title[0] : item?.title, 500) || 'Untitled research record',
