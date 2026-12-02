@@ -173,7 +173,55 @@ finally{button.disabled=false}
 $('agentRefresh').onclick=refreshAgentTasks;
 refreshAgentTasks();
 }
-else if(id==='terminal'){b.innerHTML='<h3>AFA Terminal</h3><p class="muted">NOT CONNECTED</p><p>This browser shell does not execute operating-system commands. A future terminal must use an authenticated, isolated execution service with explicit workspace permissions.</p><div class="hub-note">No shell, SSH session or remote command has been started.</div>'}
+else if(id==='terminal'){
+b.innerHTML='<h3>AFA Terminal</h3><p class="muted">READ-ONLY WORKSPACE TERMINAL · no operating-system shell or arbitrary code execution</p><section class="hub-panel"><div class="hub-row"><b>Private workspace</b><span id="terminalCwd">./</span></div><pre id="terminalOutput" class="hub-note" style="min-height:180px;max-height:45vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere">AFA Terminal ready. Type help to see supported commands.</pre><div class="hub-actions"><input id="terminalCommand" maxlength="600" placeholder="help, pwd, ls, cd folder, cat file.txt" aria-label="Terminal command" style="min-width:0;flex:1"><button class="btn" id="terminalRun">Run</button></div><p class="muted">Allowed commands: help, pwd, ls, cd, cat, clear. Writes and project creation go through AFA Agent approvals.</p></section>';
+let cwd='.';
+const output=$('terminalOutput'),commandInput=$('terminalCommand'),runButton=$('terminalRun'),cwdLabel=$('terminalCwd');
+function terminalPrint(value){output.textContent=(output.textContent+'\\n'+String(value)).slice(-12000);output.scrollTop=output.scrollHeight}
+function terminalPath(target){
+if(!target||target==='.')return cwd;
+if(target.startsWith('/')||target.includes('\\\\')||target.includes('\\0'))throw new Error('Use a relative workspace path.');
+const parts=cwd==='.'?[]:cwd.split('/');
+for(const part of target.split('/')){
+if(!part||part==='.')continue;
+if(part==='..'){if(parts.length)parts.pop();continue}
+parts.push(part);
+}
+return parts.join('/')||'.';
+}
+async function terminalWorkspace(endpoint,path){
+const response=await fetch('./v1/workspace/'+endpoint+'?path='+encodeURIComponent(path),{credentials:'same-origin',cache:'no-store'});
+const data=await response.json();if(!response.ok)throw new Error(data.error||'Workspace request failed.');return data;
+}
+async function executeTerminalCommand(source){
+const trimmed=source.trim();if(!trimmed)return;
+terminalPrint('> '+trimmed);
+const split=trimmed.match(/^([a-z]+)(?:\\s+(.+))?$/i);
+if(!split){terminalPrint('Invalid command syntax. Type help.');return}
+const command=split[1].toLowerCase(),argument=(split[2]||'').trim().replace(/^["']|["']$/g,'');
+try{
+if(command==='help'){terminalPrint('help · pwd · ls [path] · cd <directory> · cat <file> · clear');return}
+if(command==='clear'){output.textContent='';return}
+if(command==='pwd'){terminalPrint('/'+(cwd==='.'?'':cwd));return}
+if(command==='ls'){
+const path=terminalPath(argument||'.'),data=await terminalWorkspace('list',path);
+terminalPrint(data.entries.map(entry=>(entry.type==='directory'?'[DIR] ':'[FILE] ')+entry.name).join('\\n')||'(empty directory)');return;
+}
+if(command==='cd'){
+if(!argument){terminalPrint('Usage: cd <directory>');return}
+const path=terminalPath(argument);await terminalWorkspace('list',path);cwd=path;cwdLabel.textContent='/'+(cwd==='.'?'':cwd);terminalPrint('Directory: /'+(cwd==='.'?'':cwd));return;
+}
+if(command==='cat'){
+if(!argument){terminalPrint('Usage: cat <file>');return}
+const path=terminalPath(argument),data=await terminalWorkspace('read',path),content=String(data.content||'');
+terminalPrint(content.length>8000?content.slice(0,8000)+'\\n[Output truncated at 8,000 characters.]':content);return;
+}
+terminalPrint('Unsupported command. This is a read-only workspace terminal, not a system shell. Type help.');
+}catch(error){terminalPrint(error.message)}
+}
+runButton.onclick=async()=>{runButton.disabled=true;try{await executeTerminalCommand(commandInput.value)}finally{commandInput.value='';runButton.disabled=false;commandInput.focus()}};
+commandInput.onkeydown=event=>{if(event.key==='Enter')runButton.click()};
+}
 else if(id==='settings'){b.innerHTML='<h3>AFA Settings</h3><p class="muted">LOCAL-FIRST SESSION</p><div class="hub-panel"><b>Storage boundary</b><p class="muted">Notes, snippets and scratchpad content are stored in this browser on this device. They are not synchronized or backed up by this app.</p></div><div class="hub-panel"><b>Network boundary</b><p class="muted">External launchers open separate websites. Model requests are available through authenticated AFA AI when the backend is configured; remote compute is not connected. Account integrations are not connected in this release.</p></div><div class="hub-panel"><b>Cost policy</b><p class="muted">Free-first routing policy is local. Paid provider execution is not enabled; no billing action can be initiated here.</p></div>'}
 else if(id==='files'){
 b.innerHTML='<p class="muted">Local device files require an explicit browser selection. The private AFA workspace below is a separate authenticated server folder.</p><div class="grid"><button class="tile" id="choose">💾 Local device · Open files</button><button class="tile" id="folder">📁 Choose folder</button><button class="tile" id="drive">☁️ Google Drive</button><button class="tile" id="repo">🐙 GitHub</button></div><input id="picker" type="file" multiple hidden><input id="folderPicker" type="file" webkitdirectory multiple hidden><div class="grid" id="fileGrid"></div><div class="preview hidden" id="preview"></div><section class="hub-panel"><h3>Private AFA workspace</h3><p class="muted">Authenticated read-only browsing. File changes must go through AFA Agent with its separate write approval.</p><div class="hub-actions"><input id="workspacePath" value="." maxlength="512" aria-label="Workspace directory path" style="min-width:0;flex:1"><button class="btn" id="workspaceLoad">Browse</button><button class="btn secondary" id="workspaceUp">Up</button></div><p id="workspaceStatus" class="hub-note" aria-live="polite">Sign in through AFA AI to browse the private workspace.</p><div id="workspaceEntries" class="hub-list"></div><pre id="workspacePreview" class="hub-note" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></section>';
