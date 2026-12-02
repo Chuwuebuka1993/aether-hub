@@ -153,4 +153,25 @@ const pause = () => new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(runtime.get(task.id).status, 'failed', 'denied tools cannot be invoked');
 }
 
+
+{
+  const toolRegistry = {
+    preview: () => ({ name: 'workspace.write', permission: 'write', summary: 'Write a file' }),
+    invoke: async () => ({ ok: true })
+  };
+  const runtime = createAgentRuntime({
+    toolRegistry, permissions: ['write'], approvalTimeoutMs: 20,
+    executor: async (_prompt, context) => {
+      await context.requestTool('workspace.write', { path: 'x', content: 'y' });
+      return { content: 'unexpected' };
+    }
+  });
+  const task = runtime.create({ prompt: 'Approval timeout', permissions: ['write'] });
+  await runtime.waitForIdle();
+  const expired = runtime.get(task.id);
+  assert.equal(expired.status, 'failed');
+  assert.equal(expired.pendingApproval, null);
+  assert.ok(expired.events.some(event => event.type === 'tool.approval_expired'));
+}
+
 console.log('AFA agent runtime lifecycle tests passed');
