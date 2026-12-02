@@ -6,7 +6,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const source = readFileSync(new URL('../hub.js', import.meta.url), 'utf8');
 assert.match(html, /<script src="\.\/hub\.js"><\/script>/, 'OS loads the AFA hub integration');
 assert.match(html, /\['hub','AFA Control Center'/, 'control center is in the desktop app catalog');
-assert.match(html, /\['models','AI Model Router'/, 'model router is in the desktop app catalog');
+assert.match(html, /\['models','AFA Models'/, 'AFA Models is in the desktop app catalog');
 assert.match(html, /\['workflows','Engineering Workflows'/, 'workflow launcher is in the desktop app catalog');
 
 const context = vm.createContext({});
