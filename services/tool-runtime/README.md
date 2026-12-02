@@ -22,13 +22,17 @@ The tool runtime supplies permission-checked tools for agent executors.
 
 Paths must be relative and cannot contain traversal segments, absolute paths, backslashes, or symlinks. The workspace root must already exist; parent directories are not created automatically. Shell execution, arbitrary code execution, network access, browser automation, and external submissions are not included.
 
+## Scholarly research tool
+
+`createResearchTools()` exposes `research.crossref.search` only when the server operator explicitly enables the `network` permission class. It calls the fixed HTTPS Crossref works endpoint, rejects redirects, uses a bounded timeout, caps response size at 1 MiB, returns at most 10 sanitized metadata records and truncates abstracts. It does not accept arbitrary URLs, follow user-supplied hosts, crawl websites or submit data. Each invocation requires both a per-task network grant and an explicit approval.
+
 ## Agent integration
 
 The task runtime exposes a `requestTool(name, input)` callback to its executor. Read tools run under the task's read grant. Write, network, and compute tools pause the task in `awaiting_approval`; the task resumes only after the authenticated approval endpoint approves or denies the matching pending request. Cancelling a task aborts a pending approval wait.
 
-The browser Agent workspace lets the owner grant read access by default and optionally grant write access per task. A write grant is not approval: every write still pauses for a separate user decision.
+The browser Agent workspace lets the owner grant read access by default and optionally grant write or network access per task when the server advertises those capabilities. A write or network grant is not approval: every such operation still pauses for a separate user decision.
 
-The model-router service initializes workspace tools only when `AFA_WORKSPACE_ROOT` points to an existing workspace directory. The default model adapter still returns text and does not yet emit structured tool calls; a future model/tool planner must call the executor's `requestTool` callback. No arbitrary model-generated tool arguments are executed directly.
+The model-router service initializes workspace tools only when `AFA_WORKSPACE_ROOT` points to an existing workspace directory. Its local Ollama planner emits native structured tool calls, which are validated before reaching the registry. The optional Crossref research tool is registered only when network permission is enabled.
 
 ## Remaining production work
 
