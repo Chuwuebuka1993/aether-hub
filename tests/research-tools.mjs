@@ -71,4 +71,45 @@ assert.equal(result.items[0].published, '2024-03-02');
   }), /execution failed/i);
 }
 
-console.log('AFA bounded Crossref research tool tests passed');
+
+{
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+  <feed xmlns="http://www.w3.org/2005/Atom">
+    <entry>
+      <id>https://arxiv.org/abs/2401.01234</id>
+      <title>Advanced Materials Fatigue Analysis</title>
+      <summary>Study of fatigue in advanced engineering materials.</summary>
+      <published>2024-01-03T12:00:00Z</published>
+      <author><name>Grace Hopper</name></author>
+      <author><name>Alan Turing</name></author>
+    </entry>
+  </feed>`;
+  let requested;
+  const arxiv = createResearchTools({
+    fetchImpl: async (url, options) => {
+      requested = { url: String(url), options };
+      return new Response(xml, { status: 200, headers: { 'content-type': 'application/atom+xml' } });
+    }
+  }).find(tool => tool.name === 'research.arxiv.search');
+  assert.ok(arxiv, 'the arXiv scholarly search tool is registered');
+  const localRegistry = createToolRegistry();
+  localRegistry.register(arxiv);
+  const results = await localRegistry.invoke(arxiv.name, {
+    query: 'advanced materials fatigue', limit: 4
+  }, { permissions: ['network'], approvals: [arxiv.name], signal });
+  assert.match(requested.url, /^https:\/\/export\.arxiv\.org\/api\/query\?/);
+  assert.equal(requested.options.redirect, 'error');
+  assert.equal(results.count, 1);
+  assert.equal(results.items[0].title, 'Advanced Materials Fatigue Analysis');
+  assert.equal(results.items[0].authors.join(', '), 'Grace Hopper, Alan Turing');
+  assert.equal(results.items[0].published, '2024-01-03');
+  assert.equal(results.items[0].url, 'https://arxiv.org/abs/2401.01234');
+  assert.match(results.items[0].summary, /fatigue in advanced engineering materials/i);
+
+  await assert.rejects(localRegistry.invoke(arxiv.name, {
+    query: 'site:malicious.example OR (x)', limit: 3
+  }, { permissions: ['network'], approvals: [arxiv.name], signal }), /execution failed/i,
+  'arXiv search query syntax is constrained to prevent arbitrary query operators');
+}
+
+console.log('AFA bounded Crossref and arXiv research tool tests passed');
