@@ -36,4 +36,12 @@ assert.equal(response.status, 200);
 assert.match(upstream.url, /generativelanguage\.googleapis\.com/);
 assert.match(upstream.init.headers.authorization, /^Bearer /);
 
+let paidUpstream;
+response = await call('/v1/chat/completions', { provider: 'deepseek', model: 'deepseek-flash', paidApproved: true, messages: [{ role: 'user', content: 'hi' }] }, {
+  DEEPSEEK_API_KEY: 'test-key', AFA_PAID_ENABLED: 'true',
+  FETCH: async (url, init) => { paidUpstream = { url, init }; return new Response(JSON.stringify({ choices: [{ message: { content: 'paid path approved' } }] }), { status: 200 }); }
+});
+assert.equal(response.status, 200, 'paid provider works only when both gateway and task approvals are present');
+assert.match(paidUpstream.url, /api\\.deepseek\\.com/);
+
 console.log('AFA gateway worker tests passed');
