@@ -24,7 +24,7 @@ assert.ok(Math.abs(result.elasticFit.rSquared - 1) < 1e-12);
 assert.equal(measurements[1].forceN, 1000, 'analysis does not mutate input measurements');
 
 const csv = tensileSeriesToCsv(result);
-assert.equal(csv.split('\\n')[0], 'point,force_N,extension_mm,engineering_stress_MPa,engineering_strain');
+assert.equal(csv.split('\n')[0], 'point,force_N,extension_mm,engineering_stress_MPa,engineering_strain');
 assert.match(csv, /2,1000,0\.1,20,0\.001/);
 assert.equal(csv.split('\n').length, 5);
 
