@@ -6,6 +6,7 @@ import { createOllamaToolPlanner } from '../agent-runtime/ollama-planner.mjs';
 import { createToolRegistry } from '../tool-runtime/registry.mjs';
 import { createWorkspaceTools } from '../tool-runtime/workspace.mjs';
 import { createSqliteTaskStore } from '../agent-runtime/task-store.mjs';
+import { createSqliteMemoryStore } from '../agent-runtime/memory-store.mjs';
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_MESSAGES = 24;
@@ -285,6 +286,7 @@ export function createRouterServer(options = {}) {
   const env = options.env || process.env;
   const fetchImpl = options.fetchImpl || fetch;
   const researchFetch = options.researchFetch || fetch;
+  const memoryStore = options.memoryStore || null;
   const token = env.AFA_ROUTER_TOKEN;
   if (typeof token !== 'string' || token.length < 32) {
     throw new Error('AFA_ROUTER_TOKEN must be configured with at least 32 characters.');
@@ -542,6 +544,51 @@ export function createRouterServer(options = {}) {
       return json(response, 200, { query, count: items.length, items }, corsHeaders);
     }
 
+    const memoryMatch = url.pathname.match(/^\\/v1\\/memory\\/notes(?:\\/([0-9a-f-]{36}))?$/i);
+    if (memoryMatch) {
+      if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
+      if (principalFor(request) !== 'account:primary') {
+        return json(response, 403, { error: 'Private AFA Memory is available only to the owner account.' }, corsHeaders);
+      }
+      if (!originAllowed(origin)) return json(response, 403, { error: 'An approved Origin is required for memory access.' }, corsHeaders);
+      if (!memoryStore) return json(response, 503, { error: 'Private AFA Memory storage is disabled.' }, corsHeaders);
+      const noteId = memoryMatch[1] || null;
+      try {
+        if (request.method === 'GET' && !noteId) {
+          return json(response, 200, { notes: memoryStore.list('account:primary') }, corsHeaders);
+        }
+        if (request.method === 'GET' && noteId) {
+          const note = memoryStore.get('account:primary', noteId);
+          return note
+            ? json(response, 200, { note }, corsHeaders)
+            : json(response, 404, { error: 'Memory note not found.' }, corsHeaders);
+        }
+        if (request.method === 'POST' && !noteId) {
+          const body = await readRequestBody(request);
+          const note = memoryStore.create({ ownerId: 'account:primary', title: body?.title, content: body?.content, tags: body?.tags });
+          return json(response, 201, { note }, corsHeaders);
+        }
+        if (request.method === 'PUT' && noteId) {
+          const body = await readRequestBody(request);
+          const note = memoryStore.update('account:primary', noteId, {
+            title: body?.title, content: body?.content, tags: body?.tags
+          });
+          return note
+            ? json(response, 200, { note }, corsHeaders)
+            : json(response, 404, { error: 'Memory note not found.' }, corsHeaders);
+        }
+        if (request.method === 'DELETE' && noteId) {
+          const deleted = memoryStore.delete('account:primary', noteId);
+          return deleted
+            ? json(response, 200, { deleted: true }, corsHeaders)
+            : json(response, 404, { error: 'Memory note not found.' }, corsHeaders);
+        }
+        return json(response, 404, { error: 'Not found.' }, corsHeaders);
+      } catch (error) {
+        return json(response, error.status || 400, { error: error.message || 'Memory request failed.' }, corsHeaders);
+      }
+    }
+
     const taskApprovalPath = /^\/v1\/tasks\/([a-f0-9-]+)\/approvals\/([a-f0-9-]+)$/.exec(url.pathname);
     const taskPath = /^\/v1\/tasks(?:\/([a-f0-9-]+)(?:\/(cancel))?)?$/.exec(url.pathname);
     if ((taskPath || taskApprovalPath) && ['GET', 'POST'].includes(request.method)) {
@@ -629,12 +676,16 @@ export function createRouterServer(options = {}) {
       return json(response, status, { error: error.message }, corsHeaders);
     }
   });
-  server.on('close', () => agentRuntime.close());
+  server.on('close', () => { agentRuntime.close(); memoryStore?.close?.(); });
   return server;
 }
 
 if (import.meta.url === new URL(process.argv[1] || '', 'file:').href) {
-  const server = createRouterServer();
+  const env = process.env;
+  const memoryStore = env.AFA_MEMORY_ENABLED === 'false' ? null : createSqliteMemoryStore({
+    filename: env.AFA_MEMORY_DB_PATH || './data/afa-memory.sqlite'
+  });
+  const server = createRouterServer({ env, memoryStore });
   const port = Number(process.env.PORT) || 8787;
   const host = process.env.HOST || '127.0.0.1';
   server.listen(port, host, () => {
