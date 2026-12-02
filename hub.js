@@ -18,7 +18,7 @@
     { id: 'cloud', name: 'AFA Cloud', group: 'Infrastructure', status: 'launchers-only', description: 'Open Colab and Kaggle launch pages. No VM, GPU or paid compute is provisioned.', target: 'compute' },
     { id: 'engineering', name: 'AFA Engineering', group: 'Engineering', status: 'implemented-local', description: 'Run the existing tensile-test workflow and safe engineering calculations.', target: 'engineering' },
     { id: 'browser', name: 'AFA Browser', group: 'Research', status: 'external-launcher', description: 'Open the system browser through a public search page. Managed browsing and automation are not connected.', url: 'https://www.google.com' },
-    { id: 'memory', name: 'AFA Memory', group: 'Local tools', status: 'device-local', description: 'Use device-local notes. This is not cloud memory or cross-device synchronization.', target: 'notes' },
+    { id: 'memory', name: 'AFA Memory', group: 'Intelligence', status: 'integrated', description: 'Authenticated, durable project memory with owner-scoped search, save and delete operations; agents can search and save with explicit write approval.', target: 'memory' },
     { id: 'settings', name: 'AFA Settings', group: 'System', status: 'local-info', description: 'Review this shell\'s current local-first boundaries. Account, sync and remote policy settings are not connected.' }
   ];
   const WORKFLOWS = [
@@ -81,11 +81,12 @@
     return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   }
   function mount(id, element) {
-    if (!element || !['hub', 'models', 'workflows', 'compute', 'agent', 'ai'].includes(id)) return false;
+    if (!element || !['hub', 'models', 'workflows', 'compute', 'agent', 'ai', 'memory'].includes(id)) return false;
     if (id === 'hub') renderControlCenter(element);
     if (id === 'models') renderModelRouter(element);
     if (id === 'workflows') renderWorkflows(element);
     if (id === 'compute') renderCompute(element);
+    if (id === 'memory') renderMemory(element);
     return true;
   }
   function renderControlCenter(element) {
@@ -133,6 +134,123 @@
       element.querySelector('#hubRouteResult').textContent = selected ? 'Preview selected ' + selected.name + '. No request was sent.' : 'No live provider state is available in this local preview. No request was sent and no compute or billing was started.';
     });
   }
+  function renderMemory(element) {
+    element.innerHTML = '<div class="hub-head"><div><p class="hub-kicker">PERSISTENT KNOWLEDGE</p><h2>AFA Memory</h2><p class="muted">Owner-scoped project facts, engineering decisions and reusable notes.</p></div><span class="hub-state">SERVER MEMORY</span></div><div class="hub-panel"><div class="hub-row"><b>Account session</b><span id="memorySession" class="hub-disconnected">CHECKING</span></div><p id="memoryNotice" class="hub-note" aria-live="polite">Checking the AFA account session…</p><button class="btn secondary" id="memorySignIn">Open AFA AI sign-in</button></div><div class="hub-panel"><label for="memorySearch" class="muted">Search saved memory</label><div class="hub-actions"><input id="memorySearch" maxlength="200" placeholder="Search project decisions, engineering notes…"><button class="btn secondary" id="memorySearchButton">Search</button><button class="btn secondary" id="memoryRefresh">Refresh</button></div><h3>Save a memory</h3><label for="memoryTitle" class="muted">Title</label><input id="memoryTitle" maxlength="120" placeholder="Short descriptive title" style="width:100%;margin:6px 0"><label for="memoryContent" class="muted">Content</label><textarea id="memoryContent" maxlength="20000" placeholder="Record a project fact, engineering decision or reusable note…" style="width:100%;min-height:110px;margin:6px 0"></textarea><label for="memoryTags" class="muted">Tags (comma-separated)</label><input id="memoryTags" maxlength="500" placeholder="AFA, engineering, architecture" style="width:100%;margin:6px 0"><button class="btn" id="memorySave">Save to AFA Memory</button></div><div class="hub-row"><b>Saved records</b><span id="memoryCount" class="muted">0 records</span></div><div id="memoryItems" aria-live="polite"></div>';
+    const session = element.querySelector('#memorySession');
+    const notice = element.querySelector('#memoryNotice');
+    const items = element.querySelector('#memoryItems');
+    const count = element.querySelector('#memoryCount');
+    let authenticated = false;
+
+    function renderItems(records) {
+      items.replaceChildren();
+      count.textContent = records.length + ' records';
+      if (!records.length) {
+        const empty = element.ownerDocument.createElement('p');
+        empty.className = 'muted';
+        empty.textContent = 'No matching saved memories.';
+        items.append(empty);
+        return;
+      }
+      for (const record of records) {
+        const card = element.ownerDocument.createElement('article');
+        card.className = 'hub-panel';
+        const title = element.ownerDocument.createElement('h3');
+        title.textContent = record.title;
+        const meta = element.ownerDocument.createElement('p');
+        meta.className = 'muted';
+        meta.textContent = 'Updated ' + new Date(record.updatedAt).toLocaleString() + (record.tags?.length ? ' · ' + record.tags.join(', ') : '');
+        const content = element.ownerDocument.createElement('pre');
+        content.className = 'hub-note';
+        content.style.whiteSpace = 'pre-wrap';
+        content.textContent = record.content;
+        const remove = element.ownerDocument.createElement('button');
+        remove.className = 'btn secondary';
+        remove.textContent = 'Delete memory';
+        remove.onclick = async () => {
+          remove.disabled = true;
+          try {
+            const response = await fetch('./v1/memory/' + encodeURIComponent(record.id), {
+              method: 'DELETE', credentials: 'same-origin'
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Memory could not be deleted.');
+            notice.textContent = 'Memory deleted.';
+            await refresh();
+          } catch (error) {
+            notice.textContent = error.message;
+            remove.disabled = false;
+          }
+        };
+        card.append(title, meta, content, remove);
+        items.append(card);
+      }
+    }
+
+    async function refresh() {
+      try {
+        const sessionResponse = await fetch('./v1/session', { credentials: 'same-origin', cache: 'no-store' });
+        authenticated = sessionResponse.ok;
+        session.textContent = authenticated ? 'AUTHENTICATED' : 'SIGNED OUT';
+        session.className = authenticated ? 'hub-ready' : 'hub-disconnected';
+        if (!authenticated) {
+          notice.textContent = 'Sign in through AFA AI to access your private server-side memory.';
+          renderItems([]);
+          return;
+        }
+        const query = element.querySelector('#memorySearch').value.trim();
+        const response = await fetch('./v1/memory' + (query ? '?q=' + encodeURIComponent(query) : ''), {
+          credentials: 'same-origin', cache: 'no-store'
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'AFA Memory service unavailable.');
+        notice.textContent = 'Memory is stored on the configured AFA server, scoped to your account. Agents can search it; saving or deleting through an agent requires explicit approval.';
+        renderItems(data.memories || []);
+      } catch (error) {
+        authenticated = false;
+        session.textContent = 'UNAVAILABLE';
+        session.className = 'hub-disconnected';
+        notice.textContent = error.message;
+        renderItems([]);
+      }
+    }
+
+    element.querySelector('#memorySignIn').onclick = () => root.dispatchEvent(new CustomEvent('afa:open-app', { detail: 'ai' }));
+    element.querySelector('#memorySearchButton').onclick = refresh;
+    element.querySelector('#memoryRefresh').onclick = refresh;
+    element.querySelector('#memorySave').onclick = async () => {
+      const title = element.querySelector('#memoryTitle').value.trim();
+      const content = element.querySelector('#memoryContent').value.trim();
+      const tags = element.querySelector('#memoryTags').value.split(',').map(tag => tag.trim()).filter(Boolean);
+      const button = element.querySelector('#memorySave');
+      if (!authenticated || !title || !content) {
+        notice.textContent = 'Sign in and provide both a title and memory content.';
+        return;
+      }
+      button.disabled = true;
+      try {
+        const response = await fetch('./v1/memory', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ title, content, tags })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Memory could not be saved.');
+        element.querySelector('#memoryTitle').value = '';
+        element.querySelector('#memoryContent').value = '';
+        element.querySelector('#memoryTags').value = '';
+        element.querySelector('#memorySearch').value = '';
+        notice.textContent = 'Memory saved to your AFA account.';
+        await refresh();
+      } catch (error) {
+        notice.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    };
+    refresh();
+  }
+
   function renderWorkflows(element) {
     element.innerHTML = '<div class="hub-head"><div><p class="hub-kicker">ENGINEERING EXECUTION</p><h2>Workflow Launcher</h2><p class="muted">A practical catalog spanning local engineering tools, research, development and future remote workloads.</p></div><span class="hub-state">MIXED READINESS</span></div><div class="hub-workflows">' + WORKFLOWS.map((item) => '<article class="hub-workflow"><div class="hub-workflow-top"><span class="hub-category">' + escapeHtml(item.category) + '</span><span class="hub-readiness ' + item.state + '">' + item.state.toUpperCase() + '</span></div><h3>' + escapeHtml(item.name) + '</h3><p>' + escapeHtml(item.detail) + '</p><button class="btn secondary" data-workflow="' + item.id + '">' + (item.url ? 'Open external tool' : item.state === 'planned' ? 'View compute options' : 'Open workflow') + '</button></article>').join('') + '</div><p class="hub-note">IMPLEMENTED means the local workflow is present. EXTERNAL means a separate website opens. PLANNED means no execution engine is connected yet.</p>';
     element.querySelectorAll('[data-workflow]').forEach((button) => button.addEventListener('click', () => {
