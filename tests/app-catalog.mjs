@@ -78,7 +78,8 @@ assert.match(html, /tensileSeriesExport/, 'AFA Engineering exports tensile resul
 assert.match(html, /tensileSeriesChart/, 'AFA Engineering includes an accessible stress-strain chart');
 assert.match(html, /drawTensileSeriesChart/, 'AFA Engineering renders chart axes and measured data points');
 assert.match(html, /tensileSeriesChart.*classList\.add\('hidden'\)/s, 'AFA Engineering clears stale chart output after invalid data');
-assert.match(html, /createElementNS\('http:\/\/www\.w3\.org\/2000\/svg'/, 'stress-strain chart uses SVG DOM nodes rather than HTML injection');
+assert.match(html, /createElementNS\\(ns,tag\\)/, 'stress-strain chart uses SVG DOM nodes rather than HTML injection');
+assert.ok(html.includes('http://www.w3.org/2000/svg'), 'stress-strain chart uses the SVG namespace');
 assert.match(html, /AFAEngineeringMachining/, 'AFA Engineering uses the tested machining formula module');
 assert.match(html, /services\/engineering\/machining\.mjs/, 'machining module is loaded as a static asset');
 assert.match(html, /authenticated AFA AI|AFA AI service/, 'settings accurately describe the connected authenticated model service');
