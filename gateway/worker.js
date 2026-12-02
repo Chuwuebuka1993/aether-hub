@@ -64,7 +64,7 @@ async function handle(request, env) {
   const providerId = body && body.provider;
   const provider = PROVIDERS[providerId];
   if (!provider) return json({ error: 'Unsupported provider. GitHub Models is retired; Ollama connects directly from the browser.' }, 400, origin);
-  if (!/^[a-zA-Z0-9._:/-]{1,160}$/.test(String(body.model || ''))) return json({ error: 'A valid model ID is required.' }, 400, origin);
+  if (!/^[a-zA-Z0-9@._:/-]{1,160}$/.test(String(body.model || ''))) return json({ error: 'A valid model ID is required.' }, 400, origin);
   if (!validateMessages(body.messages)) return json({ error: 'Messages must contain 1–80 valid user, assistant or system entries.' }, 400, origin);
   if (providerId === 'openrouter' && body.model !== 'openrouter/free' && !String(body.model).endsWith(':free')) {
     return json({ error: 'Free-first routing requires an OpenRouter model ending in :free or openrouter/free.' }, 400, origin);
