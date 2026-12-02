@@ -178,17 +178,7 @@ b.innerHTML='<h3>AFA Terminal</h3><p class="muted">READ-ONLY WORKSPACE TERMINAL 
 let cwd='.';
 const output=$('terminalOutput'),commandInput=$('terminalCommand'),runButton=$('terminalRun'),cwdLabel=$('terminalCwd');
 function terminalPrint(value){output.textContent=(output.textContent+'\\n'+String(value)).slice(-12000);output.scrollTop=output.scrollHeight}
-function terminalPath(target){
-if(!target||target==='.')return cwd;
-if(target.startsWith('/')||target.includes('\\\\')||target.includes('\\0'))throw new Error('Use a relative workspace path.');
-const parts=cwd==='.'?[]:cwd.split('/');
-for(const part of target.split('/')){
-if(!part||part==='.')continue;
-if(part==='..'){if(parts.length)parts.pop();continue}
-parts.push(part);
-}
-return parts.join('/')||'.';
-}
+function terminalPath(target){const resolver=window.AFAWorkspacePath?.resolveWorkspacePath;if(!resolver)throw new Error('AFA Terminal path validation module is unavailable.');return resolver(cwd,target)}
 async function terminalWorkspace(endpoint,path){
 const response=await fetch('./v1/workspace/'+endpoint+'?path='+encodeURIComponent(path),{credentials:'same-origin',cache:'no-store'});
 const data=await response.json();if(!response.ok)throw new Error(data.error||'Workspace request failed.');return data;
@@ -353,4 +343,4 @@ function showFiles(fs){releasePreview();selectedFiles=Array.from(fs||[]);$('file
 function previewFile(i){let f=selectedFiles[i];if(!f)return;releasePreview();let p=$('preview');p.classList.remove('hidden');blobUrl=URL.createObjectURL(f);let n;if(f.type.startsWith('image/')){n=document.createElement('img');n.src=blobUrl;n.alt=f.name}else if(f.type.startsWith('video/')){n=document.createElement('video');n.src=blobUrl;n.controls=true;n.playsInline=true}else if(f.type.startsWith('audio/')){n=document.createElement('audio');n.src=blobUrl;n.controls=true}else{p.textContent='Selected: '+f.name+' (preview limited to media and small text files)';return}p.replaceChildren(n)}
 function releasePreview(){if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}let p=$('preview');if(p){p.replaceChildren();p.classList.add('hidden')}}
 window.addEventListener('afa:open-app',event=>{if(typeof event.detail==='string')openApp(event.detail)});$('startButton').onclick=()=>$('startmenu').classList.toggle('show');$('search').oninput=e=>renderStart(e.target.value);document.addEventListener('keydown',e=>{if(e.altKey&&e.code==='Space'){e.preventDefault();$('startmenu').classList.toggle('show');if($('startmenu').classList.contains('show'))$('search').focus()}if(e.key==='Escape')$('startmenu').classList.remove('show');if(e.altKey&&['F4','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){const focused=[...windows.entries()].filter(([,w])=>w.el.style.display!=='none').sort((a,b)=>Number(b[1].el.style.zIndex)-Number(a[1].el.style.zIndex))[0];if(!focused)return;e.preventDefault();const [id,w]=focused;if(e.key==='F4')act(id,'close');else if(e.key==='ArrowLeft'||e.key==='ArrowRight')act(id,e.key==='ArrowLeft'?'left':'right');else if(e.key==='ArrowUp')act(id,'max');else act(id,'min')}});function adaptLayout(){$('profile').textContent=isPhone()?'Phone mode':'Laptop / Chromebook mode';let all=[...windows.values()];let visible=all.filter(w=>w.el.style.display!=='none').sort((a,b)=>Number(b.el.style.zIndex)-Number(a.el.style.zIndex));if(isPhone()){all.forEach(w=>{w.el.classList.add('max');w.el.classList.remove('left','right','active')})}else{all.forEach(w=>w.el.classList.remove('max','left','right','active'))}if(visible.length)visible[0].el.classList.add('active');renderTasks()}window.addEventListener('resize',adaptLayout);window.addEventListener('beforeunload',releasePreview);function tick(){let d=new Date();$('clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+d.toLocaleDateString([],{month:'short',day:'numeric'})}$('profile').textContent=isPhone()?'Phone mode':'Laptop / Chromebook mode';renderDesktop();tick();setInterval(tick,30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script><script src="./hub.js"></script><script type="module" src="./services/engineering/machining.mjs"></script></body></html>
+</script><script src="./hub.js"></script><script type="module" src="./services/engineering/machining.mjs"></script><script type="module" src="./services/terminal/workspace-path.mjs"></script></body></html>
