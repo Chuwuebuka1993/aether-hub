@@ -12,7 +12,12 @@ const upstream = createServer((req, res) => {
     res.end(JSON.stringify({ authenticated: true, origin: req.headers.origin, cookie: req.headers.cookie, authorization: req.headers.authorization || null }));
     return;
   }
-  if (req.url.startsWith('/v1/workspace/list')) {\n    res.writeHead(200, { 'content-type': 'application/json' });\n    res.end(JSON.stringify({ entries: ['notes.txt'] }));\n    return;\n  }\n  if (req.url === '/v1/tasks') {
+  if (req.url.startsWith('/v1/workspace/list')) {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ entries: ['notes.txt'] }));
+    return;
+  }
+  if (req.url === '/v1/tasks') {
     let body = '';
     req.on('data', chunk => { body += chunk; });
     req.on('end', () => {
