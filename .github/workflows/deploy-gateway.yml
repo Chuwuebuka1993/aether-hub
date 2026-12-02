@@ -4,7 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       app_origin:
-        description: "Exact HTTPS origin of the deployed AFA HUB app (for example https://your-app.example)"
+        description: "Exact HTTPS origin of the deployed AFA HUB app (no path)"
+        required: true
+        type: string
+      workers_subdomain:
+        description: "Your Cloudflare workers.dev account subdomain, e.g. afa-hub"
         required: true
         type: string
 
@@ -24,6 +28,7 @@ jobs:
       - name: Validate deployment inputs
         env:
           APP_ORIGIN: ${{ inputs.app_origin }}
+          WORKERS_SUBDOMAIN: ${{ inputs.workers_subdomain }}
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GATEWAY_TOKEN: ${{ secrets.AFA_GATEWAY_TOKEN }}
@@ -32,6 +37,7 @@ jobs:
           test -n "$CF_API_TOKEN"
           test -n "$CF_ACCOUNT_ID"
           test -n "$GATEWAY_TOKEN"
+          case "$WORKERS_SUBDOMAIN" in *[!a-zA-Z0-9-]*|'') exit 1 ;; esac
       - name: Deploy gateway Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -46,4 +52,4 @@ jobs:
         run: printf '%s' "$GATEWAY_TOKEN" | npx --yes wrangler@4 secret put AFA_GATEWAY_TOKEN --config gateway/wrangler.toml
       - name: Verify gateway liveness
         run: |
-          curl --fail --silent --show-error https://afa-model-gateway.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev/health
+          curl --fail --silent --show-error "https://afa-model-gateway.${{ inputs.workers_subdomain }}.workers.dev/health"
