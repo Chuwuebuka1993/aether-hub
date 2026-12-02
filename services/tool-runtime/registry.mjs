@@ -41,12 +41,13 @@ function validateSchema(value, schema, path = 'input') {
   if (schema.enum && !schema.enum.includes(value)) throw new Error(path + ' is not an allowed value.');
 }
 
-function auditRecord(tool, outcome, detail, taskId = null) {
+function auditRecord(tool, outcome, detail, taskId = null, ownerId = null) {
   return Object.freeze({
     tool: tool || 'unknown',
     permission: tool?.permission || null,
     outcome,
     ...(typeof taskId === 'string' ? { taskId: taskId.slice(0, 80) } : {}),
+    ...(typeof ownerId === 'string' ? { ownerId: ownerId.slice(0, 128) } : {}),
     at: new Date().toISOString(),
     ...(detail ? { detail } : {})
   });
@@ -61,6 +62,12 @@ export function createToolRegistry(options = {}) {
     audit.push(event);
     if (audit.length > limit) audit.splice(0, audit.length - limit);
     try { options.onAudit?.(event); } catch { /* Audit observers cannot change tool outcomes. */ }
+  }
+
+  function persistAudit(event) {
+    if (!options.auditStore) return;
+    try { options.auditStore.append(event); }
+    catch { throw new Error('Durable tool audit storage is unavailable; execution is paused.'); }
   }
 
   function register(definition) {
@@ -112,33 +119,40 @@ export function createToolRegistry(options = {}) {
   async function invoke(name, input, context = {}) {
     const tool = tools.get(name);
     if (!tool) {
-      record(auditRecord(null, 'denied', 'Unknown tool.', context.taskId));
+      const event = auditRecord(null, 'denied', 'Unknown tool.', context.taskId, context.ownerId);
+      record(event); persistAudit(event);
       throw new Error('Tool is not registered.');
     }
     if (!Array.isArray(context.permissions) || !context.permissions.includes(tool.permission)) {
-      record(auditRecord(tool, 'denied', 'Permission not granted.', context.taskId));
+      const event = auditRecord(tool, 'denied', 'Permission not granted.', context.taskId, context.ownerId);
+      record(event); persistAudit(event);
       throw new Error('Tool permission is not granted.');
     }
     if (tool.permission !== 'read' &&
         (!Array.isArray(context.approvals) || !context.approvals.includes(tool.name))) {
-      record(auditRecord(tool, 'denied', 'Explicit approval is required.', context.taskId));
+      const event = auditRecord(tool, 'denied', 'Explicit approval is required.', context.taskId, context.ownerId);
+      record(event); persistAudit(event);
       throw new Error('Explicit approval is required for this tool.');
     }
     try {
       validateSchema(input, tool.schema);
     } catch {
-      record(auditRecord(tool, 'denied', 'Input validation failed.', context.taskId));
+      const event = auditRecord(tool, 'denied', 'Input validation failed.', context.taskId, context.ownerId);
+      record(event); persistAudit(event);
       throw new Error('Tool input failed schema validation.');
     }
+    persistAudit(auditRecord(tool, 'started', null, context.taskId, context.ownerId));
     try {
       const result = await tool.handler(structuredClone(input), Object.freeze({
         taskId: typeof context.taskId === 'string' ? context.taskId : null,
         signal: context.signal instanceof AbortSignal ? context.signal : undefined
       }));
-      record(auditRecord(tool, 'succeeded', null, context.taskId));
+      const event = auditRecord(tool, 'succeeded', null, context.taskId, context.ownerId);
+      record(event); persistAudit(event);
       return result;
     } catch {
-      record(auditRecord(tool, 'failed', 'Tool execution failed.', context.taskId));
+      const event = auditRecord(tool, 'failed', 'Tool execution failed.', context.taskId, context.ownerId);
+      record(event); persistAudit(event);
       throw new Error('Tool execution failed.');
     }
   }
