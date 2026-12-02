@@ -48,3 +48,14 @@ export const AFA_MACHINING_FORMULAS = Object.freeze({
   metricTapDrill: 'Dtap ≈ Dmajor − pitch',
   millingMRR: 'Q = ap × ae × Vf'
 });
+
+if (typeof window !== 'undefined') {
+  window.AFAEngineeringMachining = Object.freeze({
+    calculateSpindleSpeedRPM,
+    calculateTurningFeedRate,
+    calculateMillingFeedRate,
+    calculateMetricTapDrill,
+    calculateMillingMaterialRemovalRate,
+    formulas: AFA_MACHINING_FORMULAS
+  });
+}
