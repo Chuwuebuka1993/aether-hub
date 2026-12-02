@@ -5,6 +5,7 @@ import { createAgentOrchestrator } from '../agent-runtime/orchestrator.mjs';
 import { createOllamaToolPlanner } from '../agent-runtime/ollama-planner.mjs';
 import { createToolRegistry } from '../tool-runtime/registry.mjs';
 import { createWorkspaceTools } from '../tool-runtime/workspace.mjs';
+import { createSqliteTaskStore } from '../agent-runtime/task-store.mjs';
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_MESSAGES = 24;
@@ -298,6 +299,9 @@ export function createRouterServer(options = {}) {
   const taskCreateState = new Map();
   const cookieName = 'afa_session';
   const toolRegistry = options.toolRegistry || createToolRegistry();
+  const taskStore = options.taskStore || (options.env ? null : createSqliteTaskStore({
+    filename: env.AFA_TASK_DB_PATH || './data/afa-tasks.sqlite'
+  }));
   const agentPermissions = String(env.AFA_AGENT_TOOL_PERMISSIONS || 'read,write')
     .split(',').map(value => value.trim()).filter((value, index, all) =>
       ['read', 'write'].includes(value) && all.indexOf(value) === index);
@@ -328,6 +332,7 @@ export function createRouterServer(options = {}) {
     approvalTimeoutMs: Number(env.AFA_AGENT_APPROVAL_TIMEOUT_MS) || 5 * 60_000,
     permissions: agentPermissions,
     toolRegistry,
+    store: taskStore,
     executor: async (prompt, context) => {
       const workspaceError = await workspaceToolsReady;
       if (workspaceError) throw workspaceError;
@@ -360,8 +365,11 @@ export function createRouterServer(options = {}) {
     const provided = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
     return safeTokenEqual(provided, token) || Boolean(sessionFor(request));
   }
+  function principalFor(request) {
+    return sessionFor(request) ? 'account:primary' : 'service:token';
+  }
 
-  return createServer(async (request, response) => {
+  const server = createServer(async (request, response) => {
     const origin = request.headers.origin;
     const corsHeaders = {};
     if (originAllowed(origin)) {
@@ -429,6 +437,7 @@ export function createRouterServer(options = {}) {
       if (cookieValue(request.headers.cookie, cookieName) && !originAllowed(origin)) {
         return json(response, 403, { error: 'An approved Origin is required for cookie sessions.' }, corsHeaders);
       }
+      const ownerId = principalFor(request);
       if (request.method === 'POST' && taskApprovalPath) {
         try {
           const body = await readRequestBody(request);
@@ -436,7 +445,7 @@ export function createRouterServer(options = {}) {
               Object.keys(body).length !== 1 || typeof body.approved !== 'boolean') {
             return json(response, 400, { error: 'Approval body must contain only a boolean approved field.' }, corsHeaders);
           }
-          const task = agentRuntime.approveTool(taskApprovalPath[1], taskApprovalPath[2], body.approved);
+          const task = agentRuntime.approveTool(taskApprovalPath[1], taskApprovalPath[2], body.approved, ownerId);
           return task ? json(response, 200, { task }, corsHeaders) :
             json(response, 409, { error: 'Approval is no longer pending or does not match this task.' }, corsHeaders);
         } catch (error) {
@@ -444,7 +453,7 @@ export function createRouterServer(options = {}) {
         }
       }
       if (request.method === 'GET' && !taskPath[1]) {
-        return json(response, 200, { tasks: agentRuntime.list() }, corsHeaders);
+        return json(response, 200, { tasks: agentRuntime.list(ownerId) }, corsHeaders);
       }
       if (request.method === 'POST' && !taskPath[1]) {
         const now = Date.now();
@@ -455,18 +464,18 @@ export function createRouterServer(options = {}) {
         taskCreateState.set(ip, recent);
         try {
           const body = await readRequestBody(request);
-          const task = agentRuntime.create(body);
+          const task = agentRuntime.create(body, ownerId);
           return json(response, 202, { task }, corsHeaders);
         } catch (error) {
           return json(response, 400, { error: error.message }, corsHeaders);
         }
       }
       if (request.method === 'GET' && taskPath[1] && !taskPath[2]) {
-        const task = agentRuntime.get(taskPath[1]);
+        const task = agentRuntime.get(taskPath[1], ownerId);
         return task ? json(response, 200, { task }, corsHeaders) : json(response, 404, { error: 'Task not found.' }, corsHeaders);
       }
       if (request.method === 'POST' && taskPath[1] && taskPath[2] === 'cancel') {
-        const task = agentRuntime.cancel(taskPath[1]);
+        const task = agentRuntime.cancel(taskPath[1], ownerId);
         return task ? json(response, 200, { task }, corsHeaders) : json(response, 404, { error: 'Task not found.' }, corsHeaders);
       }
     }
@@ -508,6 +517,8 @@ export function createRouterServer(options = {}) {
       return json(response, status, { error: error.message }, corsHeaders);
     }
   });
+  server.on('close', () => agentRuntime.close());
+  return server;
 }
 
 if (import.meta.url === new URL(process.argv[1] || '', 'file:').href) {
