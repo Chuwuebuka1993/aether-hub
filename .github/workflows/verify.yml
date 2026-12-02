@@ -40,3 +40,4 @@ jobs:
           node tests/agent-task-ownership-api.mjs
           node tests/tool-runtime.mjs
           node tests/workspace-hardening.mjs
+          node tests/local-gateway.mjs
