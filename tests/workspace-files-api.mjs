@@ -45,11 +45,11 @@ try {
 
   const listing = await fetch(base + '/v1/workspace/list', { headers: auth });
   assert.equal(listing.status, 200);
-  assert.deepEqual((await listing.json()).entries, ['notes.txt', 'outside-link.txt', 'projects']);
+  assert.deepEqual((await listing.json()).entries, [{ name: 'notes.txt', type: 'file' }, { name: 'projects', type: 'directory' }]);
 
   const nested = await fetch(base + '/v1/workspace/list?path=projects', { headers: auth });
   assert.equal(nested.status, 200);
-  assert.deepEqual((await nested.json()).entries, ['design.txt']);
+  assert.deepEqual((await nested.json()).entries, [{ name: 'design.txt', type: 'file' }]);
 
   const read = await fetch(base + '/v1/workspace/read?path=notes.txt', { headers: auth });
   assert.equal(read.status, 200);
