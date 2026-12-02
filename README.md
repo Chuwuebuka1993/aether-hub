@@ -48,6 +48,12 @@ The existing AFA desktop launcher now identifies AFA AI and AFA Agent as integra
 
 The AFA Models panel is explicitly a local policy preview. It does not override server-side routing or claim to report live provider health. Actual provider configuration and health belong to the authenticated AFA AI service. AFA AI and Agent are marked INTEGRATED in source; this development branch is not deployed, so live service availability still depends on the approved backend deployment.
 
+## AFA local gateway and device runtime (v1.3)
+
+A loopback-only Node gateway now serves the current checkout and proxies the authenticated AFA API to the local model-router process. This makes the AI and Agent workspaces usable together on one phone or Chromebook without deploying the Cloudflare Worker. The gateway permits only the static shell assets and explicit session, provider-health, chat and task routes; it does not forward browser Authorization headers or expose the router bearer token. It enforces request/response size bounds, preserves the session cookie, validates the upstream as loopback HTTP, and adds no-store/security headers to API responses.
+
+The local gateway is not a public reverse proxy. Its executable entry point binds to `127.0.0.1` by default and rejects non-loopback bind hosts. Keep the router and gateway on the same device. The local run instructions above use HTTP only on loopback with `AFA_COOKIE_SECURE=false`; this is not suitable for a network-accessible deployment. A full login-to-agent-task flow is covered by the local gateway end-to-end CI test. The Cloudflare Worker remains the separate HTTPS remote-delivery path.
+
 ## Deployment
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
