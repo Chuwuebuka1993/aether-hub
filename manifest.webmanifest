@@ -6,5 +6,12 @@
   "display": "standalone",
   "background_color": "#09111f",
   "theme_color": "#09111f",
-  "icons": []
+  "icons": [
+    {
+      "src": "icons/afa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
