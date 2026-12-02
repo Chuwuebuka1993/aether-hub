@@ -51,7 +51,7 @@ export async function createWorkspaceTools(options = {}) {
         const stat = await lstat(target);
         if (!stat.isDirectory()) throw new Error('Workspace target is not a directory.');
         const entries = await readdir(target, { withFileTypes: true });
-        return entries.filter(entry => !entry.isSymbolicLink()).slice(0, MAX_LIST_ITEMS).map(entry => entry.name).sort();
+        return entries.filter(entry => !entry.isSymbolicLink()).map(entry => entry.name).sort().slice(0, MAX_LIST_ITEMS);
       }
     },
     {
