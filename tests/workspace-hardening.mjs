@@ -40,4 +40,27 @@ try {
   await rm(root, { recursive: true, force: true });
   await rm(outside, { recursive: true, force: true });
 }
+
+{
+  const concurrentRoot = await mkdtemp(join(tmpdir(), 'afa-workspace-concurrent-'));
+  try {
+    const concurrentTools = await createWorkspaceTools({ rootDir: concurrentRoot, maxTotalBytes: 8 });
+    const concurrentRegistry = createToolRegistry();
+    for (const tool of concurrentTools) concurrentRegistry.register(tool);
+    const concurrentWrite = concurrentTools.find(tool => tool.name === 'workspace.write');
+    const outcomes = await Promise.allSettled([
+      concurrentRegistry.invoke(concurrentWrite.name, { path: 'a.txt', content: '12345' }, {
+        permissions: ['write'], approvals: [concurrentWrite.name]
+      }),
+      concurrentRegistry.invoke(concurrentWrite.name, { path: 'b.txt', content: '67890' }, {
+        permissions: ['write'], approvals: [concurrentWrite.name]
+      })
+    ]);
+    assert.equal(outcomes.filter(item => item.status === 'fulfilled').length, 1,
+      'concurrent writes cannot exceed the aggregate workspace quota');
+  } finally {
+    await rm(concurrentRoot, { recursive: true, force: true });
+  }
+}
+
 console.log('AFA workspace hardening and quota tests passed');
