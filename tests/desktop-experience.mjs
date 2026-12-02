@@ -7,7 +7,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 assert.match(html, /class="system-status"/, 'top bar exposes concise system status');
 assert.match(html, /LOCAL SESSION/, 'local-only session state is explicit');
 assert.match(html, /FREE-FIRST/, 'free-first policy is visible');
-assert.match(html, /SAFE MODE/, 'safe execution state is visible');
+assert.match(html, /LOCAL TOOLS/, 'safe execution state is visible');
 
 // Desktop controls must remain usable with keyboard, touch and assistive technology.
 assert.match(html, /:focus-visible/, 'interactive controls have a visible keyboard focus state');
@@ -22,5 +22,5 @@ assert.match(html, /data-act="close"[^>]*aria-label="Close window"/, 'window con
 assert.match(html, /--bg:#09111f/);
 assert.match(html, /--accent:#ff5a24/);
 assert.match(html, /@media\(max-width:679px\)/);
-assert.match(html, /function adaptLayout/);
+assert.match(html, /maxLeft=Math.max\\(0,innerWidth-drag.el.offsetWidth\\)/, 'dragged windows remain inside the viewport');\nassert.match(html, /function adaptLayout/);
 console.log('AFA desktop experience tests passed');
