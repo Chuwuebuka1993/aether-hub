@@ -97,4 +97,18 @@ const ctx = { waitUntil() {} };
   assert.equal(response.status, 404, 'direct workspace writes remain unavailable');
 }
 
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/research/crossref?query=materials', {
+    headers: { origin: 'https://hub.example', cookie: 'afa_session=owner' }
+  }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(response.status, 200, 'authenticated Crossref metadata search is allowlisted');
+  assert.equal(captured.url, 'https://router.internal.example/v1/research/crossref?query=materials');
+}
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/research/arbitrary?url=https://evil.example'), {
+    headers: { origin: 'https://hub.example' }
+  }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(response.status, 404, 'arbitrary research proxy destinations are not exposed');
+}
+
 console.log('AFA same-origin API proxy tests passed');
