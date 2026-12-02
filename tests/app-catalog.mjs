@@ -50,6 +50,8 @@ assert.match(html, /durably|SQLite|persist/i, 'AFA Agent explains durable task r
 assert.equal(context.AFAHubUI.mount('agent', {}), true, 'Agent is a recognized AFA workspace');
 assert.match(html, /if\(id==='terminal'\)/, 'terminal workspace does not execute commands in the browser');
 assert.match(html, /if\(id==='settings'\)/, 'local-first settings explain storage and network boundaries');
+assert.match(html, /authenticated AFA AI|AFA AI service/, 'settings accurately describe the connected authenticated model service');
+assert.match(html, /remote compute is not connected|No remote compute/, 'settings do not imply cloud compute is operational');
 assert.match(source, /hubAppDetail/, 'the Control Center explains selected workspace readiness');
 assert.match(source, /data-hub-app/, 'workspace cards are actionable');
 assert.match(html, /AFA HUB OS/, 'the existing AFA desktop shell remains the host');
