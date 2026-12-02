@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { analyzeTensileSeries, tensileSeriesToCsv } from '../services/engineering/tensile.mjs';
+import { analyzeTensileSeries, tensileSeriesToCsv, tensileSeriesChartGeometry } from '../services/engineering/tensile.mjs';
 
 const measurements = [
   { forceN: 0, extensionMm: 0 },
@@ -22,6 +22,18 @@ assert.ok(Math.abs(result.elasticFit.modulusMPa - 20000) < 1e-8);
 assert.ok(Math.abs(result.elasticFit.interceptMPa) < 1e-8);
 assert.ok(Math.abs(result.elasticFit.rSquared - 1) < 1e-12);
 assert.equal(measurements[1].forceN, 1000, 'analysis does not mutate input measurements');
+
+const chart = tensileSeriesChartGeometry(result, { width: 640, height: 320, padding: 40 });
+assert.deepEqual(chart.plot, { left: 40, top: 40, right: 600, bottom: 280 });
+assert.equal(chart.points[0].x, 40);
+assert.equal(chart.points[0].y, 280);
+assert.equal(chart.points.at(-1).x, 600);
+assert.equal(chart.points.at(-1).y, 40);
+assert.equal(chart.maxStressMPa, 60);
+assert.equal(chart.maxStrain, 0.003);
+assert.throws(() => tensileSeriesChartGeometry(result, { width: 80, height: 320, padding: 40 }), /plot area/);
+assert.throws(() => tensileSeriesChartGeometry(result, { width: Infinity, height: 320 }), /dimensions/);
+
 
 const csv = tensileSeriesToCsv(result);
 assert.equal(csv.split('\n')[0], 'point,force_N,extension_mm,engineering_stress_MPa,engineering_strain');
