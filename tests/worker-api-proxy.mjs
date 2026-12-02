@@ -108,4 +108,5 @@ const ctx = { waitUntil() {} };
   assert.equal(response.status, 200, 'authenticated agent capability discovery is proxied');
   assert.equal(captured.url, 'https://router.internal.example/v1/agent/capabilities');
 }
-\nconsole.log('AFA same-origin API proxy tests passed');
+
+console.log('AFA same-origin API proxy tests passed');
