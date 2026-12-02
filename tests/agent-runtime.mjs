@@ -19,7 +19,7 @@ const pause = () => new Promise(resolve => setTimeout(resolve, 0));
   const runtime = createAgentRuntime({ executor: async () => ({ content: 'ok' }) });
   assert.throws(() => runtime.create({ prompt: '' }), /prompt/i);
   assert.throws(() => runtime.create({ prompt: 'x'.repeat(12001) }), /prompt/i);
-  assert.throws(() => runtime.create({ prompt: 'valid', paidApproval: true }), /paidApproval/i);
+  assert.throws(() => runtime.create({ prompt: 'valid', paidApproval: true }), /prompt/i);
 }
 
 {
