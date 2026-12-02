@@ -189,8 +189,6 @@ async function invokeProvider(provider, messages, fetchImpl, timeoutMs, maxToken
 export async function routeChat(input, options = {}) {
   const env = options.env || process.env;
   const fetchImpl = options.fetchImpl || fetch;
-  const researchFetch = options.researchFetch || fetch;
-  const researchFetch = options.researchFetch || fetch;
   const messages = validateMessages(input?.messages);
   const providers = providerConfig(env);
   const byId = new Map(providers.map(item => [item.id, item]));
@@ -286,6 +284,7 @@ function readRequestBody(request) {
 export function createRouterServer(options = {}) {
   const env = options.env || process.env;
   const fetchImpl = options.fetchImpl || fetch;
+  const researchFetch = options.researchFetch || fetch;
   const token = env.AFA_ROUTER_TOKEN;
   if (typeof token !== 'string' || token.length < 32) {
     throw new Error('AFA_ROUTER_TOKEN must be configured with at least 32 characters.');
