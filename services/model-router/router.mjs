@@ -228,7 +228,7 @@ function safeTokenEqual(provided, expected) {
 
 function parsePasswordHash(value) {
   if (!value) return null;
-  const match = /^scrypt\\$([a-f0-9]{32})\\$([a-f0-9]{64})$/i.exec(value);
+  const match = /^scrypt\$([a-f0-9]{32})\$([a-f0-9]{64})$/i.exec(value);
   if (!match) throw new Error('AFA_LOGIN_PASSWORD_HASH must use scrypt$<32-hex-salt>$<64-hex-hash>.');
   return { salt: match[1], hash: Buffer.from(match[2], 'hex') };
 }
