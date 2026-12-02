@@ -65,7 +65,7 @@ assert.match(html, /workspacePath/, 'AFA Files exposes the private workspace bro
 assert.match(html, /v1\/workspace\/list/, 'AFA Files lists authenticated workspace entries');
 assert.match(html, /v1\/workspace\/read/, 'AFA Files reads workspace files through the authenticated API');
 assert.match(html, /workspaceDownload/, 'AFA Files can download an authenticated workspace text file');
-assert.match(html, /createObjectURL\\(new Blob/, 'AFA Files exports exact file content as a download');
+assert.ok(html.includes('createObjectURL(new Blob'), 'AFA Files exports exact file content as a download');
 assert.match(html, /read-only|Writes require AFA Agent approval/i, 'AFA Files does not bypass Agent write approvals');
 assert.match(html, /if\(id==='settings'\)/, 'local-first settings explain storage and network boundaries');
 assert.match(html, /machCalculate/, 'AFA Engineering exposes machining calculations');
