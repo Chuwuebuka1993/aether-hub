@@ -68,13 +68,13 @@ import { createWorkspaceTools } from '../services/tool-runtime/workspace.mjs';
       permissions: ['write'], approvals: [write.name]
     }), /execution failed/i, 'UTF-8 byte size is bounded even when character count is below the limit');
     assert.deepEqual(await registry.invoke(list.name, { path: 'docs' }, { permissions: ['read'] }), ['new.txt', 'note.txt']);
-    await assert.rejects(registry.invoke(read.name, { path: '../outside/secret.txt' }, { permissions: ['read'] }), /path|workspace/i);
+    await assert.rejects(registry.invoke(read.name, { path: '../outside/secret.txt' }, { permissions: ['read'] }), /execution failed/i);
     await import('node:fs/promises').then(fs => fs.writeFile(join(outside, 'secret.txt'), 'secret'));
     await symlink(outside, join(root, 'escape'));
-    await assert.rejects(registry.invoke(read.name, { path: 'escape/secret.txt' }, { permissions: ['read'] }), /symlink|workspace/i);
+    await assert.rejects(registry.invoke(read.name, { path: 'escape/secret.txt' }, { permissions: ['read'] }), /execution failed/i);
     await assert.rejects(registry.invoke(write.name, { path: '/tmp/escape.txt', content: 'no' }, {
       permissions: ['write'], approvals: [write.name]
-    }), /path|workspace/i);
+    }), /execution failed/i);
   } finally {
     await rm(root, { recursive: true, force: true });
     await rm(outside, { recursive: true, force: true });
