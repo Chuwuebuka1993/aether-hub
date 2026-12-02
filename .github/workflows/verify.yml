@@ -33,6 +33,7 @@ jobs:
           node tests/agent-runtime.mjs
           node tests/agent-task-store.mjs
           node tests/agent-memory-store.mjs
+          node tests/memory-tools.mjs
           node tests/agent-runtime-persistence.mjs
           node tests/agent-orchestrator.mjs
           node tests/ollama-planner.mjs
