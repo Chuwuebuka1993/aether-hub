@@ -54,6 +54,10 @@ A loopback-only Node gateway now serves the current checkout and proxies the aut
 
 The local gateway is not a public reverse proxy. Its executable entry point binds to `127.0.0.1` by default and rejects non-loopback bind hosts. Keep the router and gateway on the same device. The local run instructions above use HTTP only on loopback with `AFA_COOKIE_SECURE=false`; this is not suitable for a network-accessible deployment. A full login-to-agent-task flow is covered by the local gateway end-to-end CI test. The Cloudflare Worker remains the separate HTTPS remote-delivery path.
 
+## AFA Files private workspace browser (v1.4)
+
+AFA Files now combines explicit browser-selected device files with authenticated read-only browsing of the operator-configured private workspace. The API exposes only directory listing and bounded UTF-8 text reads. Paths are validated by the same confined workspace tools used by the Agent; symlinks and traversal are rejected. There is no direct Files write endpoint. File modifications must be requested through AFA Agent, where write permission and a separate per-action approval are required. The Cloudflare Worker and local gateway both allowlist only the two read routes.
+
 ## Deployment
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
