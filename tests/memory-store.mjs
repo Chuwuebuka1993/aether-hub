@@ -24,6 +24,7 @@ try {
   assert.equal(note.title, 'AFA materials notes');
   assert.deepEqual(note.tags, ['materials', 'testing']);
   assert.equal(store.list('account:primary').length, 1);
+  assert.equal(store.list('account:primary')[0].content, undefined, 'list summaries do not return note bodies');
   assert.equal(store.list('account:other').length, 0);
   assert.equal(store.get('account:other', note.id), null);
   assert.equal(store.update('account:other', note.id, { title: 'stolen', content: 'no' }), null);
