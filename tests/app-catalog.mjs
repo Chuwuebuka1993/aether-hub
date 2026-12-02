@@ -40,6 +40,10 @@ assert.match(byId.terminal.description, /read-only workspace terminal/i, 'termin
 assert.equal(byId.agent.status, 'integrated', 'AFA Agent exposes its authenticated task runtime');
 assert.equal(byId.agent.target, 'agent', 'AFA Agent opens the integrated task workspace');
 assert.equal(byId.memory.target, 'notes', 'AFA Memory uses the existing device-local notes store');
+assert.equal(byId.memory.status, 'integrated', 'AFA Memory includes explicit opt-in private server sync');
+assert.match(html, /syncMemory/, 'AFA Memory requires an explicit sync action');
+assert.match(html, /v1\/memory\/notes/, 'AFA Memory uses the authenticated owner-only API');
+assert.match(html, /not end-to-end encrypted/i, 'AFA Memory discloses server-side plaintext storage');
 assert.match(byId.engineering.description, /tensile-test and metric machining calculations/i, 'AFA Engineering advertises its validated mechanical and machining calculators');
 
 assert.match(html, /\['ai','AFA AI'/, 'AFA AI is available from the desktop launcher');
