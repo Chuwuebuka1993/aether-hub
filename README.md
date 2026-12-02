@@ -34,7 +34,15 @@ This development branch strengthens the existing local-first client:
 
 See [`services/model-router/README.md`](services/model-router/README.md) for environment configuration, API contract, cost gates and secure deployment requirements. The service binds to `127.0.0.1` by default and must be placed behind TLS and network controls before remote use. The browser app uses the session broker; the router bearer token must never be pasted into browser storage.
 
-## Agent task runtime (development branch)\n\nThe authenticated task endpoints are `POST /v1/tasks` (create with `{ \"prompt\": \"...\" }`), `GET /v1/tasks` (list), `GET /v1/tasks/{id}` (inspect), and `POST /v1/tasks/{id}/cancel` (cancel). The runtime is intentionally narrow: prompt-only tasks routed through the configured model router, one concurrent task by default, at most 100 retained tasks, and no arbitrary shell, browser, filesystem, plugin or tool execution. Paid-provider approval cannot be supplied through the task API; remote providers remain gated by server policy and per-request approval. Tasks and audit events are memory-only, so persistence and multi-user isolation are future work.\n\n## Deployment
+## Agent task runtime (development branch)\n\nThe authenticated task endpoints are `POST /v1/tasks` (create with `{ \"prompt\": \"...\" }`), `GET /v1/tasks` (list), `GET /v1/tasks/{id}` (inspect), and `POST /v1/tasks/{id}/cancel` (cancel). The runtime is intentionally narrow: prompt-only tasks routed through the configured model router, one concurrent task by default, at most 100 retained tasks, and no arbitrary shell, browser, filesystem, plugin or tool execution. Paid-provider approval cannot be supplied through the task API; remote providers remain gated by server policy and per-request approval. Tasks and audit events are memory-only, so persistence and multi-user isolation are future work.\n\n## Permissioned tool runtime (v0.7 foundation)
+
+The new `services/tool-runtime/` module introduces a strict tool registry, permission classes, explicit per-tool approval for every non-read action, bounded sanitized audit events, and confined workspace list/read/write tools. Workspace file access is relative to a configured directory, rejects traversal and symlink paths, and caps text files at 1 MiB. Write operations default to denied unless the caller supplies both the write permission and approval for the exact tool.
+
+This is a security foundation, not yet an enabled agent capability: the registry is not exposed through the HTTP API or connected to task execution. Workspace persistence, multi-user isolation, durable audit storage, user-facing approval UX, network research tools, and safe computer/browser execution remain future work. No shell or arbitrary code execution is provided.
+
+See [the tool runtime security contract](services/tool-runtime/README.md).
+
+## Deployment
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
 
