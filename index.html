@@ -77,9 +77,10 @@ $('openModels').onclick=()=>window.dispatchEvent(new CustomEvent('afa:open-app',
 refreshSession();
 }
 else if(id==='agent'){
-b.innerHTML='<h3>AFA Agent</h3><p class="muted">BOUNDED TASK RUNTIME · PERMISSIONED TOOLS</p><p>Submit a managed task, inspect progress and cancel work. Workspace file tools are available only when the server has a workspace configured. A task must receive a permission grant, and every write pauses for your approval.</p><div class="hub-panel"><div class="hub-row"><b>Authentication</b><span id="agentSession" class="hub-disconnected">CHECKING</span></div><p id="agentNotice" class="hub-note">Checking your AFA session…</p><button class="btn secondary" id="agentSignIn">Open AFA AI sign-in</button></div><label for="agentPrompt" class="muted">Task prompt</label><textarea id="agentPrompt" style="width:100%;min-height:100px;margin:6px 0" maxlength="12000" placeholder="Describe one bounded research, reasoning or engineering task…"></textarea><label class="hub-row" style="justify-content:flex-start;gap:8px;margin:10px 0"><input type="checkbox" id="agentAllowWrite"><span>Allow this task to write workspace files (each write still requires approval)</span></label><div class="hub-actions"><button class="btn" id="agentCreate">Create task</button><button class="btn secondary" id="agentRefresh">Refresh tasks</button></div><div class="hub-row" style="margin-top:14px"><b>Task queue</b><span class="muted" id="agentCount">0 tasks</span></div><div id="agentTasks" class="hub-list" aria-live="polite"></div>';
+b.innerHTML='<h3>AFA Agent</h3><p class="muted">BOUNDED TASK RUNTIME · PERMISSIONED TOOLS</p><p>Submit a managed task, inspect progress and cancel work. Workspace file tools are available only when the server has a workspace configured. A task must receive a permission grant, and every write pauses for your approval.</p><div class="hub-panel"><div class="hub-row"><b>Authentication</b><span id="agentSession" class="hub-disconnected">CHECKING</span></div><p id="agentNotice" class="hub-note">Checking your AFA session…</p><button class="btn secondary" id="agentSignIn">Open AFA AI sign-in</button></div><label for="agentPrompt" class="muted">Task prompt</label><textarea id="agentPrompt" style="width:100%;min-height:100px;margin:6px 0" maxlength="12000" placeholder="Describe one bounded research, reasoning or engineering task…"></textarea><label class="hub-row" style="justify-content:flex-start;gap:8px;margin:10px 0"><input type="checkbox" id="agentAllowWrite"><span>Allow this task to write workspace files (each write still requires approval)</span></label><label class="hub-row" style="justify-content:flex-start;gap:8px;margin:10px 0"><input type="checkbox" id="agentAllowNetwork" disabled><span>Allow public scholarly research (server must enable network; each search requires approval)</span></label><div class="hub-actions"><button class="btn" id="agentCreate">Create task</button><button class="btn secondary" id="agentRefresh">Refresh tasks</button></div><div class="hub-row" style="margin-top:14px"><b>Task queue</b><span class="muted" id="agentCount">0 tasks</span></div><div id="agentTasks" class="hub-list" aria-live="polite"></div>';
 const session=$('agentSession'),notice=$('agentNotice'),list=$('agentTasks'),count=$('agentCount');
 let agentAuthenticated=false;
+const agentNetworkGrant=$('agentAllowNetwork');
 $('agentSignIn').onclick=()=>window.dispatchEvent(new CustomEvent('afa:open-app',{detail:'ai'}));
 async function submitAgentApproval(task,approved,button){
 if(button)button.disabled=true;
@@ -135,6 +136,7 @@ try{
 const response=await fetch('./v1/session',{credentials:'same-origin',cache:'no-store'});
 agentAuthenticated=response.ok;session.textContent=agentAuthenticated?'AUTHENTICATED':'SIGNED OUT';session.className=agentAuthenticated?'hub-ready':'hub-disconnected';
 if(!agentAuthenticated){notice.textContent='Sign in through AFA AI to create and manage tasks.';renderAgentTasks([]);return}
+try{const capabilityResponse=await fetch('./v1/agent/capabilities',{credentials:'same-origin',cache:'no-store'});if(capabilityResponse.ok){const capabilityData=await capabilityResponse.json();agentNetworkGrant.disabled=!capabilityData.permissions.includes('network')}}catch{agentNetworkGrant.disabled=true}
 const tasksResponse=await fetch('./v1/tasks',{credentials:'same-origin',cache:'no-store'});
 if(!tasksResponse.ok)throw new Error('Task service unavailable.');
 const data=await tasksResponse.json();notice.textContent='Task records and bounded activity events are stored durably by the router. Queued tasks recover after restart; in-flight tasks are marked interrupted and are never replayed.';renderAgentTasks(data.tasks||[]);
@@ -145,10 +147,10 @@ const prompt=$('agentPrompt').value.trim();
 if(!agentAuthenticated||!prompt){notice.textContent='Sign in and enter a task prompt first.';return}
 const button=$('agentCreate');button.disabled=true;notice.textContent='Submitting task…';
 try{
-const permissions=['read'];if($('agentAllowWrite').checked)permissions.push('write');
+const permissions=['read'];if($('agentAllowWrite').checked)permissions.push('write');if(agentNetworkGrant.checked&&!agentNetworkGrant.disabled)permissions.push('network');
 const response=await fetch('./v1/tasks',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,permissions})});
 const data=await response.json();if(!response.ok)throw new Error(data.error||'Task creation failed.');
-$('agentPrompt').value='';$('agentAllowWrite').checked=false;notice.textContent='Task '+data.task.id+' accepted.';await refreshAgentTasks();
+$('agentPrompt').value='';$('agentAllowWrite').checked=false;agentNetworkGrant.checked=false;notice.textContent='Task '+data.task.id+' accepted.';await refreshAgentTasks();
 }catch(error){notice.textContent=error.message}
 finally{button.disabled=false}
 };
