@@ -98,6 +98,48 @@ export function tensileSeriesToCsv(result) {
   return rows.join('\n');
 }
 
+export function tensileSeriesChartGeometry(result, options = {}) {
+  if (!result || !Array.isArray(result.points) || result.points.length < 2 || result.points.length > 1000) {
+    throw new TypeError('A valid tensile series is required for charting.');
+  }
+  const width = options.width ?? 640;
+  const height = options.height ?? 320;
+  const padding = options.padding ?? 48;
+  if (![width, height, padding].every(Number.isFinite) || width <= 0 || height <= 0 || padding < 0) {
+    throw new RangeError('Chart dimensions must be finite and positive.');
+  }
+  if (width - 2 * padding <= 0 || height - 2 * padding <= 0) {
+    throw new RangeError('Chart dimensions must leave a positive plot area.');
+  }
+  for (const point of result.points) {
+    if (!point || !Number.isFinite(point.strain) || !Number.isFinite(point.stressMPa) ||
+        point.strain < 0 || point.stressMPa < 0) {
+      throw new TypeError('Tensile chart points must contain finite, non-negative strain and stress.');
+    }
+  }
+  const maxStrain = Math.max(...result.points.map(point => point.strain));
+  const maxStressMPa = Math.max(...result.points.map(point => point.stressMPa));
+  const plot = Object.freeze({
+    left: padding,
+    top: padding,
+    right: width - padding,
+    bottom: height - padding
+  });
+  const strainScale = maxStrain > 0 ? maxStrain : 1;
+  const stressScale = maxStressMPa > 0 ? maxStressMPa : 1;
+  const points = result.points.map(point => Object.freeze({
+    x: plot.left + (point.strain / strainScale) * (plot.right - plot.left),
+    y: plot.bottom - (point.stressMPa / stressScale) * (plot.bottom - plot.top),
+    strain: point.strain,
+    stressMPa: point.stressMPa
+  }));
+  return Object.freeze({ width, height, plot, maxStrain, maxStressMPa, points: Object.freeze(points) });
+}
+
 if (typeof window !== 'undefined') {
-  window.AFAEngineeringTensile = Object.freeze({ analyzeTensileSeries, tensileSeriesToCsv });
+  window.AFAEngineeringTensile = Object.freeze({
+    analyzeTensileSeries,
+    tensileSeriesToCsv,
+    tensileSeriesChartGeometry
+  });
 }
