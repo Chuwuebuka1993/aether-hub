@@ -84,21 +84,16 @@ export AFA_OWNER_PASSWORD
 export AFA_LOGIN_PASSWORD_HASH="$(node --input-type=module -e 'import {randomBytes,scryptSync} from "node:crypto"; const p=process.env.AFA_OWNER_PASSWORD; const s=randomBytes(16).toString("hex"); process.stdout.write("scrypt$"+s+"$"+scryptSync(p,s,32).toString("hex"))')"
 unset AFA_OWNER_PASSWORD
 
-export AFA_ALLOWED_ORIGINS="http://127.0.0.1:8080"
-export AFA_COOKIE_SECURE=false
 export AFA_TASK_DB_PATH="$HOME/.local/share/afa/afa-tasks.sqlite"
 export AFA_WORKSPACE_ROOT="$HOME/AFA-workspace"
 export AFA_ALLOW_PAID=false
 
-node services/model-router/router.mjs &
-AFA_ROUTER_PID=$!
-trap 'kill "$AFA_ROUTER_PID" 2>/dev/null || true' EXIT INT TERM
-AFA_GATEWAY_PORT=8080 node services/local-gateway/server.mjs
+sh scripts/afa-local-start.sh
 ```
 
 Open `http://127.0.0.1:8080` on the same device. The router and gateway remain bound to loopback; do not expose either port to a public network. `AFA_COOKIE_SECURE=false` is only for this isolated localhost HTTP setup. For remote access, use HTTPS and the Cloudflare Worker proxy instead.
 
-The owner password is stored only as a salted scrypt hash in the router process environment. The generated router token is also kept in the current shell environment; neither value is written to the repository. The task database and workspace are outside the repository. `.gitignore` excludes local database and environment files. Gemini and DeepSeek remain disabled unless the separate server-side and per-request paid approval gates are deliberately enabled.
+The startup script launches the router, waits for its local health endpoint, then starts the gateway; Ctrl+C stops both. The owner password is stored only as a salted scrypt hash in the router process environment. The generated router token is also kept in the current shell environment; neither value is written to the repository. The task database and workspace are outside the repository. `.gitignore` excludes local database and environment files. Gemini and DeepSeek remain disabled unless the separate server-side and per-request paid approval gates are deliberately enabled.
 
 ## Verify
 
