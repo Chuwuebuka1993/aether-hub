@@ -189,6 +189,7 @@ async function invokeProvider(provider, messages, fetchImpl, timeoutMs, maxToken
 export async function routeChat(input, options = {}) {
   const env = options.env || process.env;
   const fetchImpl = options.fetchImpl || fetch;
+  const researchFetch = options.researchFetch || fetch;
   const messages = validateMessages(input?.messages);
   const providers = providerConfig(env);
   const byId = new Map(providers.map(item => [item.id, item]));
@@ -458,6 +459,71 @@ export function createRouterServer(options = {}) {
       } catch {
         return json(response, 400, { error: 'Workspace path is invalid or cannot be read.' }, corsHeaders);
       }
+    }
+
+    if (request.method === 'GET' && url.pathname === '/v1/research/crossref') {
+      if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
+      if (cookieValue(request.headers.cookie, cookieName) && !originAllowed(origin)) {
+        return json(response, 403, { error: 'An approved Origin is required for cookie sessions.' }, corsHeaders);
+      }
+      if (env.AFA_RESEARCH_ENABLED === 'false') {
+        return json(response, 503, { error: 'AFA public research search is disabled by the service operator.' }, corsHeaders);
+      }
+      const queries = url.searchParams.getAll('query');
+      if (queries.length !== 1 || queries[0].trim().length < 3 || queries[0].length > 200) {
+        return json(response, 400, { error: 'Provide one research query between 3 and 200 characters.' }, corsHeaders);
+      }
+      const query = queries[0].trim();
+      const endpoint = new URL('https://api.crossref.org/works');
+      endpoint.searchParams.set('query.bibliographic', query);
+      endpoint.searchParams.set('rows', '10');
+      endpoint.searchParams.set('select', 'DOI,title,author,published,container-title,URL,type');
+      let upstream;
+      try {
+        upstream = await researchFetch(endpoint.toString(), {
+          headers: {
+            accept: 'application/vnd.crossref-api-message+json',
+            'user-agent': 'AFA-HUB/1.0 (public metadata search)'
+          },
+          signal: AbortSignal.timeout(10_000)
+        });
+      } catch {
+        return json(response, 502, { error: 'Crossref is unavailable. Try again later.' }, corsHeaders);
+      }
+      if (!upstream.ok) return json(response, 502, { error: 'Crossref returned an unsuccessful response.' }, corsHeaders);
+      let raw;
+      try {
+        const bytes = await upstream.arrayBuffer();
+        if (bytes.byteLength > 256 * 1024) {
+          return json(response, 502, { error: 'Crossref response exceeded the metadata size limit.' }, corsHeaders);
+        }
+        raw = JSON.parse(new TextDecoder().decode(bytes));
+      } catch {
+        return json(response, 502, { error: 'Crossref returned invalid metadata.' }, corsHeaders);
+      }
+      const clean = (value, limit) => String(value || '').replace(/[\\u0000-\\u001f\\u007f]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, limit);
+      const items = (Array.isArray(raw?.message?.items) ? raw.message.items : []).slice(0, 10).map(item => {
+        const doi = clean(item?.DOI, 200);
+        let safeUrl = null;
+        try {
+          const parsed = new URL(String(item?.URL || ''));
+          if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) safeUrl = parsed.href.slice(0, 2048);
+        } catch {}
+        if (!safeUrl && /^10\\.\\d{4,9}\\/[^\\s<>]+$/.test(doi)) safeUrl = 'https://doi.org/' + doi;
+        const dateParts = item?.published?.['date-parts']?.[0];
+        return {
+          title: clean(Array.isArray(item?.title) ? item.title[0] : item?.title, 500) || 'Untitled research record',
+          doi,
+          authors: (Array.isArray(item?.author) ? item.author : []).slice(0, 5)
+            .map(author => clean([author?.given, author?.family].filter(Boolean).join(' '), 120))
+            .filter(Boolean),
+          published: Array.isArray(dateParts) ? dateParts.slice(0, 3).join('-') : '',
+          journal: clean(Array.isArray(item?.['container-title']) ? item['container-title'][0] : '', 200),
+          type: clean(item?.type, 80),
+          url: safeUrl
+        };
+      });
+      return json(response, 200, { query, count: items.length, items }, corsHeaders);
     }
 
     const taskApprovalPath = /^\/v1\/tasks\/([a-f0-9-]+)\/approvals\/([a-f0-9-]+)$/.exec(url.pathname);
