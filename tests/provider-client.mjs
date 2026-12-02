@@ -20,7 +20,7 @@ const policy = { providerOrder: ['ollama', 'cloudflare-ai', 'gemini', 'openroute
 const free = client.eligibleProviders(policy, false);
 assert.deepEqual(Array.from(free), ['ollama', 'cloudflare-ai', 'gemini', 'openrouter']);
 const paidApproved = client.eligibleProviders({ ...policy, allowPaidFallback: true }, true);
-assert.deepEqual(Array.from(paidApproved), ['ollama', 'gemini', 'openrouter', 'deepseek', 'kimi', 'perplexity']);
+assert.deepEqual(Array.from(paidApproved), ['ollama', 'cloudflare-ai', 'gemini', 'openrouter', 'deepseek', 'kimi', 'perplexity']);
 
 let calls = [];
 const result = await client.routeChat({
@@ -36,7 +36,7 @@ const result = await client.routeChat({
   }
 });
 assert.equal(result.provider, 'openrouter');
-assert.deepEqual(calls, ['ollama', 'gemini', 'openrouter']);
+assert.deepEqual(calls, ['ollama', 'cloudflare-ai', 'gemini', 'openrouter']);
 
 calls = [];
 await assert.rejects(() => client.routeChat({
