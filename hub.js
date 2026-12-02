@@ -54,6 +54,10 @@
     const free = ordered.filter((p) => p.tier === 'free');
     const paid = ordered.filter((p) => p.tier === 'paid');
     const eligible = free.concat(policy.allowPaidFallback && paidApproved === true ? paid : []);
+    if (!policy.failoverOnError) {
+      const first = eligible[0];
+      return first && availability[first.id] === 'connected' ? first : null;
+    }
     return eligible.find((provider) => availability[provider.id] === 'connected') || null;
   }
   function workflows() { return WORKFLOWS.map((item) => ({ ...item })); }
