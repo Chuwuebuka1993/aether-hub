@@ -83,4 +83,18 @@ const ctx = { waitUntil() {} };
   assert.equal(response.status, 404, 'malformed approval identifiers are not proxied');
 }
 
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/workspace/list?path=projects', {
+    headers: { origin: 'https://hub.example' }
+  }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(response.status, 200, 'authenticated workspace list endpoint is in the proxy allowlist');
+  assert.equal(captured.url, 'https://router.internal.example/v1/workspace/list?path=projects');
+}
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/workspace/write', {
+    method: 'POST', headers: { origin: 'https://hub.example', 'content-type': 'application/json' }, body: '{}'
+  }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(response.status, 404, 'direct workspace writes remain unavailable');
+}
+
 console.log('AFA same-origin API proxy tests passed');
