@@ -12,7 +12,12 @@ const upstream = createServer((req, res) => {
     res.end(JSON.stringify({ authenticated: true, origin: req.headers.origin, cookie: req.headers.cookie, authorization: req.headers.authorization || null }));
     return;
   }
-  if (req.url.startsWith('/v1/research/crossref')) {\n    res.writeHead(200, { 'content-type': 'application/json' });\n    res.end(JSON.stringify({ items: [{ title: 'AFA metadata result' }] }));\n    return;\n  }\n  if (req.url.startsWith('/v1/workspace/list')) {
+  if (req.url.startsWith('/v1/research/crossref')) {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ items: [{ title: 'AFA metadata result' }] }));
+    return;
+  }
+  if (req.url.startsWith('/v1/workspace/list')) {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ entries: ['notes.txt'] }));
     return;
