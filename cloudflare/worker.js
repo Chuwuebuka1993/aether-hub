@@ -9,6 +9,7 @@ export default {
       'POST /v1/chat',
       'GET /v1/tasks',
       'POST /v1/tasks',
+      'GET /v1/agent/capabilities',
       'GET /v1/memory',
       'POST /v1/memory'
     ]);
