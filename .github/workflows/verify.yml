@@ -38,8 +38,6 @@ jobs:
           node tests/research-tools.mjs
           node tests/research-agent-api.mjs
           node tests/memory-tools.mjs
-          node tests/research-tools.mjs
-          node tests/research-agent-api.mjs
           node tests/agent-runtime-persistence.mjs
           node tests/agent-orchestrator.mjs
           node tests/ollama-planner.mjs
