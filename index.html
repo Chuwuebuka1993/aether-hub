@@ -290,7 +290,32 @@ finally{button.disabled=false}
 $('forgeOpenAgent').onclick=()=>window.dispatchEvent(new CustomEvent('afa:open-app',{detail:'agent'}));
 }
 else if(id==='compute')b.innerHTML='<h3>Cloud compute</h3><p class="muted">No VM or GPU is provisioned by this static shell. No paid service is started.</p><button class="btn" onclick="window.open(\'https://colab.research.google.com\',\'_blank\',\'noopener\')">Google Colab</button> <button class="btn secondary" onclick="window.open(\'https://www.kaggle.com/code\',\'_blank\',\'noopener\')">Kaggle</button>'
-else if(id==='research'){b.innerHTML='<p class="muted">Search public papers and save notes locally.</p><input id="query" placeholder="Research topic"><button class="btn" id="searchPaper">Search arXiv</button><textarea id="researchNotes"></textarea><button class="btn" id="saveResearch">Save</button>';$('researchNotes').value=localStorage.getItem('afa.research')||'';$('searchPaper').onclick=()=>window.open('https://arxiv.org/search/?query='+encodeURIComponent($('query').value)+'&searchtype=all','_blank','noopener');$('saveResearch').onclick=()=>{localStorage.setItem('afa.research',$('researchNotes').value);toast('Research saved')}}}
+else if(id==='research'){
+b.innerHTML='<p class="muted">Free-first research discovery. Crossref returns publication metadata; arXiv opens its public search page. Full-text access depends on the publisher or repository.</p><input id="query" maxlength="200" placeholder="Research topic or paper title" style="width:100%"><div class="hub-actions"><button class="btn" id="searchCrossref">Search Crossref</button><button class="btn secondary" id="searchPaper">Search arXiv</button></div><p id="researchStatus" class="hub-note" aria-live="polite">Sign in through AFA AI to search Crossref metadata.</p><div id="researchResults" class="hub-list"></div><h3>Research notes</h3><textarea id="researchNotes" placeholder="Record methods, findings, citations and engineering questions…"></textarea><button class="btn" id="saveResearch">Save notes locally</button>';
+$('researchNotes').value=localStorage.getItem('afa.research')||'';
+$('searchPaper').onclick=()=>window.open('https://arxiv.org/search/?query='+encodeURIComponent($('query').value)+'&searchtype=all','_blank','noopener');
+$('searchCrossref').onclick=async()=>{
+const query=$('query').value.trim(),button=$('searchCrossref'),status=$('researchStatus'),results=$('researchResults');
+if(query.length<3||query.length>200){status.textContent='Enter a research query between 3 and 200 characters.';return}
+button.disabled=true;status.textContent='Searching Crossref public metadata…';results.replaceChildren();
+try{
+const response=await fetch('./v1/research/crossref?query='+encodeURIComponent(query),{credentials:'same-origin',cache:'no-store'});
+const data=await response.json();if(!response.ok)throw new Error(data.error||'Crossref search failed.');
+for(const item of data.items||[]){
+const card=document.createElement('article');card.className='hub-panel';
+const title=document.createElement('b');title.textContent=item.title||'Untitled research record';card.append(title);
+const meta=document.createElement('p');meta.className='muted';meta.textContent=[(item.authors||[]).join(', '),item.published,item.journal,item.type].filter(Boolean).join(' · ');card.append(meta);
+if(item.doi){const doi=document.createElement('p');doi.className='muted';doi.textContent='DOI: '+item.doi;card.append(doi)}
+if(typeof item.url==='string'&&item.url.startsWith('https://')){const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open publication record';card.append(link)}
+results.append(card);
+}
+status.textContent=(data.count||0)+' metadata records returned by Crossref. Verify the source and full-text availability before citing.';
+if(!data.items?.length)results.textContent='No matching publication metadata found.';
+}catch(error){status.textContent=error.message}
+finally{button.disabled=false}
+};
+$('saveResearch').onclick=()=>{localStorage.setItem('afa.research',$('researchNotes').value);toast('Research notes saved on this device')}
+}}
 function calculateTensileProperties(force, area, length, extension) {
   const values = [force, area, length, extension];
   if (!values.every(Number.isFinite) || force < 0 || area <= 0 || length <= 0 || extension < 0) {
