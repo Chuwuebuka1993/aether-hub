@@ -75,4 +75,29 @@ try {
 } finally {
   await new Promise(resolve => server.close(resolve));
 }
+
+{
+  const disabledToken = 'AFA-network-disabled-test-token-minimum-32';
+  const disabledServer = createRouterServer({
+    env: { AFA_ROUTER_TOKEN: disabledToken },
+    agentExecutor: async () => ({ content: 'unused' })
+  });
+  await new Promise(resolve => disabledServer.listen(0, '127.0.0.1', resolve));
+  const disabledBase = 'http://127.0.0.1:' + disabledServer.address().port;
+  const disabledHeaders = { authorization: 'Bearer ' + disabledToken, 'content-type': 'application/json' };
+  try {
+    const capabilities = await fetch(disabledBase + '/v1/agent/capabilities', { headers: disabledHeaders });
+    const data = await capabilities.json();
+    assert.equal(data.permissions.includes('network'), false, 'network permission is disabled by default');
+    assert.equal(data.tools.some(tool => tool.name === 'research.crossref.search'), false);
+    const denied = await fetch(disabledBase + '/v1/tasks', {
+      method: 'POST', headers: disabledHeaders,
+      body: JSON.stringify({ prompt: 'Try network research', permissions: ['read', 'network'] })
+    });
+    assert.equal(denied.status, 400, 'server rejects a network grant unless the operator enables it');
+  } finally {
+    await new Promise(resolve => disabledServer.close(resolve));
+  }
+}
+
 console.log('AFA network research permission and approval integration tests passed');
