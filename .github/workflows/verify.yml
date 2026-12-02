@@ -45,4 +45,5 @@ jobs:
           node tests/local-gateway-router-e2e.mjs
           node tests/local-launcher-script.mjs
           node tests/machining-calculators.mjs
+          node tests/tensile-series.mjs
           node tests/terminal-workspace-path.mjs
