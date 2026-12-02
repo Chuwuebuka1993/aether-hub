@@ -13,8 +13,16 @@ const evaluateMathExpression = vm.runInNewContext('(' + evaluatorMatch[1] + ')')
 assert.equal(evaluateMathExpression('2+3*4'), 14);
 assert.equal(evaluateMathExpression('sqrt(81)+2^3'), 17);
 assert.ok(Math.abs(evaluateMathExpression('sin(pi/2)') - 1) < 1e-12);
-assert.throws(() => evaluateMathExpression('1/0'), /finite/);
+assert.throws(() => evaluateMathExpression('1/0'), /zero|finite/);
 assert.throws(() => evaluateMathExpression('globalThis.alert(1)'), /Invalid|Unknown/);
+const tensileMatch = match[1].match(/(function calculateTensileProperties\\([\\s\\S]*?\\n\\})\\nfunction evaluateMathExpression/);
+assert.ok(tensileMatch, 'engineering calculation function is defined');
+const calculateTensileProperties = vm.runInNewContext('(' + tensileMatch[1] + ')');
+const tensile = calculateTensileProperties(1000, 50, 100, 0.5);
+assert.equal(tensile.stressMPa, 20);
+assert.equal(tensile.strain, 0.005);
+assert.equal(tensile.modulusMPa, 4000);
+assert.throws(() => calculateTensileProperties(1000, 0, 100, 0.5), /area/);
 new Function(worker.replace('export default', 'return'));
 new Function(sw);
 JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
