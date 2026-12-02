@@ -24,7 +24,7 @@ This development branch strengthens the existing local-first client:
 - Browser-local notes and calculations are stored on this device; they are not synced between devices and are not a cloud account vault.
 - External services open in a new tab; this static app does not authenticate users to those services.
 - Cloud compute is not provisioned here. Colab and Kaggle are launch links only. No paid GPU, VM, API credit, or subscription is started.
-- The browser model-router screen remains a local policy/configuration UI and is not wired directly to provider credentials. This branch adds a separate Node.js model-router service under `services/model-router/` with Ollama, Gemini and DeepSeek adapters, authenticated requests, bounded failover and server-side cost gates. The service is not deployed or connected to the browser UI.
+- The browser model policy screen remains local. The AFA AI workspace now has an optional same-origin session-authenticated chat path through the Cloudflare Worker API allowlist and the separate Node.js model-router service under `services/model-router/`. The service supports Ollama, Gemini and DeepSeek adapters, bounded failover and server-side cost gates. Browser login uses an owner-password scrypt hash and opaque HttpOnly sessions; the long-lived router bearer token is never exposed to the browser. This path is implemented in the development branch but is not deployed or configured.
 - Remote Gemini and DeepSeek API calls are treated as potentially billable. The service requires both `AFA_ALLOW_PAID=true` on the server and `paidApproval: true` on each request. Keep remote access disabled unless the owner deliberately enables it. This is an approval gate, not a promise of provider pricing or free quota.
 - The Compute Fabric surface opens Colab and Kaggle launch pages only. It does not provision, authenticate to, start, stop, monitor or connect to cloud VMs/GPUs. Personal Ollama/HP workstation connectivity is planned, not connected.
 - Google sign-in, multi-user account isolation, GitHub write access from inside the app, and Vercel deployment automation are not implemented. Do not paste access tokens into this client.
@@ -38,7 +38,7 @@ See [`services/model-router/README.md`](services/model-router/README.md) for env
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
 
-The Worker source is `cloudflare/worker.js`. It serves only the allowlisted static assets from the repository's `main` branch when deployed.
+The Worker source is `cloudflare/worker.js`. It serves the allowlisted static assets from the repository's `main` branch and, when `AFA_ROUTER_ORIGIN` is configured, proxies only the explicit `/v1/*` session/chat routes over HTTPS to the model router. The proxy does not forward browser Authorization headers. Configure the router origin, protected router environment, TLS, and exact app origin before enabling this path.
 
 ## Run locally
 
