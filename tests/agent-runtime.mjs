@@ -97,7 +97,7 @@ const pause = () => new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(current.status, 'awaiting_approval');
   assert.equal(current.pendingApproval.tool, 'workspace.write');
   assert.equal(current.pendingApproval.permission, 'write');
-  assert.match(current.pendingApproval.summary, /notes\\/test.txt/);
+  assert.ok(current.pendingApproval.summary.includes('notes/test.txt'));
   assert.equal(JSON.stringify(current).includes('private file contents'), false, 'approval preview never exposes file contents');
   assert.equal(calls.length, 0, 'tool cannot run before approval');
   assert.equal(runtime.approveTool(task.id, 'wrong-approval-id', true), null);
