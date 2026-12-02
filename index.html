@@ -135,8 +135,8 @@ async function refreshAgentTasks(){
 try{
 const response=await fetch('./v1/session',{credentials:'same-origin',cache:'no-store'});
 agentAuthenticated=response.ok;session.textContent=agentAuthenticated?'AUTHENTICATED':'SIGNED OUT';session.className=agentAuthenticated?'hub-ready':'hub-disconnected';
-if(!agentAuthenticated){notice.textContent='Sign in through AFA AI to create and manage tasks.';renderAgentTasks([]);return}
-try{const capabilityResponse=await fetch('./v1/agent/capabilities',{credentials:'same-origin',cache:'no-store'});if(capabilityResponse.ok){const capabilityData=await capabilityResponse.json();agentNetworkGrant.disabled=!capabilityData.permissions.includes('network')}}catch{agentNetworkGrant.disabled=true}
+if(!agentAuthenticated){agentNetworkGrant.disabled=true;agentNetworkGrant.checked=false;notice.textContent='Sign in through AFA AI to create and manage tasks.';renderAgentTasks([]);return}
+try{const capabilityResponse=await fetch('./v1/agent/capabilities',{credentials:'same-origin',cache:'no-store'});if(capabilityResponse.ok){const capabilityData=await capabilityResponse.json();agentNetworkGrant.disabled=!capabilityData.permissions.includes('network');if(agentNetworkGrant.disabled)agentNetworkGrant.checked=false}}catch{agentNetworkGrant.disabled=true;agentNetworkGrant.checked=false}
 const tasksResponse=await fetch('./v1/tasks',{credentials:'same-origin',cache:'no-store'});
 if(!tasksResponse.ok)throw new Error('Task service unavailable.');
 const data=await tasksResponse.json();notice.textContent='Task records and bounded activity events are stored durably by the router. Queued tasks recover after restart; in-flight tasks are marked interrupted and are never replayed.';renderAgentTasks(data.tasks||[]);
