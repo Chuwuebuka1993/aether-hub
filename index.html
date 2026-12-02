@@ -95,8 +95,9 @@ finally{button.disabled=false}
 refreshSession();
 }
 else if(id==='agent'){
-b.innerHTML='<h3>AFA Agent</h3><p class="muted">BOUNDED TASK RUNTIME · PERMISSIONED TOOLS</p><p>Submit a managed task, inspect progress and cancel work. Workspace file tools are available only when the server has a workspace configured. A task must receive a permission grant, and every write pauses for your approval.</p><div class="hub-panel"><div class="hub-row"><b>Authentication</b><span id="agentSession" class="hub-disconnected">CHECKING</span></div><p id="agentNotice" class="hub-note">Checking your AFA session…</p><button class="btn secondary" id="agentSignIn">Open AFA AI sign-in</button></div><label for="agentPrompt" class="muted">Task prompt</label><textarea id="agentPrompt" style="width:100%;min-height:100px;margin:6px 0" maxlength="12000" placeholder="Describe one bounded research, reasoning or engineering task…"></textarea><label class="hub-row" style="justify-content:flex-start;gap:8px;margin:10px 0"><input type="checkbox" id="agentAllowWrite"><span>Allow this task to write workspace files (each write still requires approval)</span></label><div class="hub-actions"><button class="btn" id="agentCreate">Create task</button><button class="btn secondary" id="agentRefresh">Refresh tasks</button></div><div class="hub-row" style="margin-top:14px"><b>Task queue</b><span class="muted" id="agentCount">0 tasks</span></div><div id="agentTasks" class="hub-list" aria-live="polite"></div>';
+b.innerHTML='<h3>AFA Agent</h3><p class="muted">BOUNDED TASK RUNTIME · PERMISSIONED TOOLS</p><p>Submit a managed task, inspect progress and cancel work. Workspace file tools are available only when the server has a workspace configured. A task must receive a permission grant, and every write pauses for your approval.</p><div class="hub-panel"><div class="hub-row"><b>Authentication</b><span id="agentSession" class="hub-disconnected">CHECKING</span></div><p id="agentNotice" class="hub-note">Checking your AFA session…</p><button class="btn secondary" id="agentSignIn">Open AFA AI sign-in</button></div><label for="agentPrompt" class="muted">Task prompt</label><textarea id="agentPrompt" style="width:100%;min-height:100px;margin:6px 0" maxlength="12000" placeholder="Describe one bounded research, reasoning or engineering task…"></textarea><label class="hub-row" style="justify-content:flex-start;gap:8px;margin:10px 0"><input type="checkbox" id="agentAllowWrite"><span>Allow this task to write workspace files (each write still requires approval)</span></label><div class="hub-actions"><button class="btn" id="agentCreate">Create task</button><button class="btn secondary" id="agentRefresh">Refresh tasks</button><button class="btn secondary" id="agentAuditRefresh">Load audit trail</button></div><div class="hub-row" style="margin-top:14px"><b>Task queue</b><span class="muted" id="agentCount">0 tasks</span></div><div id="agentTasks" class="hub-list" aria-live="polite"></div><section class="hub-panel"><b>Persistent tool audit</b><p id="agentAuditStatus" class="muted">Audit entries are stored in the private AFA database; raw tool inputs are not recorded.</p><div id="agentAudit" class="hub-list"></div></section>';
 const session=$('agentSession'),notice=$('agentNotice'),list=$('agentTasks'),count=$('agentCount');
+const auditList=$('agentAudit'),auditStatus=$('agentAuditStatus');
 let agentAuthenticated=false;
 $('agentSignIn').onclick=()=>window.dispatchEvent(new CustomEvent('afa:open-app',{detail:'ai'}));
 async function submitAgentApproval(task,approved,button){
@@ -148,11 +149,25 @@ item.append(cancel);
 list.append(item);
 }
 }
+async function refreshAgentAudit(){
+if(!agentAuthenticated){auditStatus.textContent='Sign in through AFA AI to view owner audit history.';auditList.replaceChildren();return}
+try{
+const response=await fetch('./v1/audit?limit=100',{credentials:'same-origin',cache:'no-store'});
+const data=await response.json();if(!response.ok)throw new Error(data.error||'Audit service unavailable.');
+auditList.replaceChildren();
+for(const event of data.events||[]){
+const item=document.createElement('article');item.className='hub-panel';
+const line=document.createElement('p');line.textContent=[event.at?new Date(event.at).toLocaleString():'',event.tool,event.outcome,event.permission,event.taskId,event.detail].filter(Boolean).join(' · ');
+item.append(line);auditList.append(item);
+}
+auditStatus.textContent=(data.events||[]).length+' durable audit events · raw tool inputs and file contents are not stored.';
+}catch(error){auditStatus.textContent=error.message;auditList.replaceChildren()}
+}
 async function refreshAgentTasks(){
 try{
 const response=await fetch('./v1/session',{credentials:'same-origin',cache:'no-store'});
 agentAuthenticated=response.ok;session.textContent=agentAuthenticated?'AUTHENTICATED':'SIGNED OUT';session.className=agentAuthenticated?'hub-ready':'hub-disconnected';
-if(!agentAuthenticated){notice.textContent='Sign in through AFA AI to create and manage tasks.';renderAgentTasks([]);return}
+if(!agentAuthenticated){notice.textContent='Sign in through AFA AI to create and manage tasks.';renderAgentTasks([]);auditList.replaceChildren();auditStatus.textContent='Sign in to view owner audit history.';return}
 const tasksResponse=await fetch('./v1/tasks',{credentials:'same-origin',cache:'no-store'});
 if(!tasksResponse.ok)throw new Error('Task service unavailable.');
 const data=await tasksResponse.json();notice.textContent='Task records and bounded activity events are stored durably by the router. Queued tasks recover after restart; in-flight tasks are marked interrupted and are never replayed.';renderAgentTasks(data.tasks||[]);
@@ -171,6 +186,7 @@ $('agentPrompt').value='';$('agentAllowWrite').checked=false;notice.textContent=
 finally{button.disabled=false}
 };
 $('agentRefresh').onclick=refreshAgentTasks;
+$('agentAuditRefresh').onclick=refreshAgentAudit;
 refreshAgentTasks();
 }
 else if(id==='terminal'){
