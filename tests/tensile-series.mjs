@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { analyzeTensileSeries, tensileSeriesToCsv } from '../services/engineering/tensile.mjs';
+
+const measurements = [
+  { forceN: 0, extensionMm: 0 },
+  { forceN: 1000, extensionMm: 0.1 },
+  { forceN: 2000, extensionMm: 0.2 },
+  { forceN: 3000, extensionMm: 0.3 }
+];
+const result = analyzeTensileSeries({
+  areaMm2: 50,
+  gaugeLengthMm: 100,
+  measurements,
+  elasticPointCount: 3
+});
+assert.equal(result.points.length, 4);
+assert.equal(result.points[1].stressMPa, 20);
+assert.equal(result.points[1].strain, 0.001);
+assert.equal(result.maxStressMPa, 60);
+assert.equal(result.maxStrain, 0.003);
+assert.ok(Math.abs(result.elasticFit.modulusMPa - 20000) < 1e-8);
+assert.ok(Math.abs(result.elasticFit.interceptMPa) < 1e-8);
+assert.ok(Math.abs(result.elasticFit.rSquared - 1) < 1e-12);
+assert.equal(measurements[1].forceN, 1000, 'analysis does not mutate input measurements');
+
+const csv = tensileSeriesToCsv(result);
+assert.match(csv, /^point,force_N,extension_mm,engineering_stress_MPa,engineering_strain$/);
+assert.match(csv, /2,1000,0\\.1,20,0\\.001/);
+assert.equal(csv.split('\\n').length, 5);
+
+assert.throws(() => analyzeTensileSeries({ areaMm2: 0, gaugeLengthMm: 100, measurements, elasticPointCount: 3 }), /area/);
+assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 0, measurements, elasticPointCount: 3 }), /gauge length/);
+assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: [{ forceN: 1, extensionMm: 0 }], elasticPointCount: 2 }), /at least 2/);
+assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: Array.from({ length: 1001 }, () => ({ forceN: 1, extensionMm: 1 })), elasticPointCount: 2 }), /1000/);
+assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: [{ forceN: -1, extensionMm: 0 }, { forceN: 2, extensionMm: 1 }], elasticPointCount: 2 }), /non-negative/);
+assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: [{ forceN: 1, extensionMm: 0 }, { forceN: 2, extensionMm: Infinity }], elasticPointCount: 2 }), /finite/);
+assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements, elasticPointCount: 1 }), /elastic point count/);
+assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: [{ forceN: 0, extensionMm: 0 }, { forceN: 1, extensionMm: 0 }, { forceN: 2, extensionMm: 0.1 }], elasticPointCount: 2 }), /distinct strain/);
+console.log('AFA tensile series analysis tests passed');
