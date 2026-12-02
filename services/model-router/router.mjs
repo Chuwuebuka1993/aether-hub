@@ -440,7 +440,7 @@ export function createRouterServer(options = {}) {
       return json(response, 200, { authenticated: false }, { ...corsHeaders, 'set-cookie': clearCookie() });
     }
 
-    const memoryPath = /^\\/v1\\/memory\\/([a-f0-9-]+)$/.exec(url.pathname);
+    const memoryPath = /^\/v1\/memory\/([a-f0-9-]+)$/.exec(url.pathname);
     if (url.pathname === '/v1/memory' || memoryPath) {
       if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
       if (cookieValue(request.headers.cookie, cookieName) && !originAllowed(origin)) {
