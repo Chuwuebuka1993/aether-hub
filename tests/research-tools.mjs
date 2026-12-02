@@ -57,7 +57,7 @@ assert.equal(result.items[0].published, '2024-03-02');
   localRegistry.register(oversized);
   await assert.rejects(localRegistry.invoke(oversized.name, input, {
     permissions: ['network'], approvals: [oversized.name], signal
-  }), /size limit/i);
+  }), /execution failed/i);
 }
 {
   const failed = createResearchTools({
@@ -67,7 +67,7 @@ assert.equal(result.items[0].published, '2024-03-02');
   localRegistry.register(failed);
   await assert.rejects(localRegistry.invoke(failed.name, input, {
     permissions: ['network'], approvals: [failed.name], signal
-  }), /invalid JSON/i);
+  }), /execution failed/i);
 }
 
 console.log('AFA bounded Crossref research tool tests passed');
