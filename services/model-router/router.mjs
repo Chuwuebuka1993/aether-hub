@@ -26,7 +26,7 @@ function providerConfig(env) {
   const deepseekUrl = safeBaseUrl(env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com', 'https://api.deepseek.com');
   return [
     {
-      id: 'ollama', name: 'Ollama', costClass: 'local', configured: Boolean(ollamaUrl),
+      id: 'ollama', name: 'Ollama', costClass: 'local', configured: env.AFA_ENABLE_OLLAMA !== 'false' && Boolean(ollamaUrl),
       baseUrl: ollamaUrl, model: env.OLLAMA_MODEL || 'qwen2.5:0.5b'
     },
     {
