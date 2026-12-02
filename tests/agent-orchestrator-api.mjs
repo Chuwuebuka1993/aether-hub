@@ -54,6 +54,10 @@ try {
   assert.equal(current.status, 'completed');
   assert.equal(current.result.content, 'The note contains AFA engineering note.');
   assert.deepEqual(invoked, ['design.txt']);
+  for (const event of ['agent.plan.started', 'agent.plan.accepted', 'agent.tool.proposed', 'agent.tool.result', 'agent.plan.completed']) {
+    assert.ok(current.events.some(item => item.type === event), 'task event history records ' + event);
+  }
+  assert.equal(JSON.stringify(current.events).includes('design.txt'), false, 'planner audit events do not expose tool arguments');
   assert.equal(requests.length, 2, 'the planner is called once to request a tool and once to produce the final response');
   assert.equal(requests[0].body.tools[0].function.name, 'notes.read');
   assert.deepEqual(requests[1].body.messages.at(-1), {
