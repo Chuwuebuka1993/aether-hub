@@ -7,7 +7,7 @@ A lightweight, adaptive browser desktop shell for phones and low-memory laptops/
 This development branch strengthens the existing local-first client:
 
 - Responsive phone and desktop layouts with a Start menu, taskbar, app launcher, and window controls.
-- Local file and folder selection with on-demand image/audio/video previews and object-URL cleanup.
+- Local file and folder selection with bounded 1 MiB text previews, on-demand image/audio/video previews, and object-URL cleanup.
 - Device-local notes, clipboard snippets, research notes, and a sandboxed HTML scratchpad.
 - A safe arithmetic expression parser for the engineering calculator. It does not evaluate user expressions with `eval` or `Function`.
 - An engineering tensile-test workflow calculating engineering stress (MPa), strain, and secant modulus; results can be saved locally or exported as a text report.
