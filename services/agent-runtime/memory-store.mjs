@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 
-const MAX_NOTE_BYTES = 64 * 1024;
+const MAX_NOTE_BYTES = 20 * 1024;
 const MAX_NOTES_PER_OWNER = 500;
 const MAX_LIST_NOTES = 200;
 
