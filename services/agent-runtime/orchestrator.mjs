@@ -1,5 +1,6 @@
 const MAX_FINAL_CHARS = 24_000;
 const MAX_TOOL_RESULT_CHARS = 8_000;
+const MAX_CONTEXT_CHARS = 32_000;
 const MAX_CALLS_PER_STEP = 4;
 
 function protocolError(message) {
@@ -46,13 +47,13 @@ function validateProposal(proposal, availableTools, remainingCalls) {
   return { type: 'tool_calls', toolCalls };
 }
 
-function boundedResult(value) {
+function boundedResult(value, limit = MAX_TOOL_RESULT_CHARS) {
   let serialized;
   try { serialized = JSON.stringify(value); }
   catch { serialized = JSON.stringify({ error: 'Tool returned a non-serializable result.' }); }
   if (serialized === undefined) serialized = 'null';
-  if (serialized.length > MAX_TOOL_RESULT_CHARS) {
-    return JSON.stringify({ truncated: true, preview: serialized.slice(0, MAX_TOOL_RESULT_CHARS - 80) });
+  if (serialized.length > limit) {
+    return JSON.stringify({ truncated: true, preview: serialized.slice(0, Math.max(0, limit - 80)) });
   }
   return serialized;
 }
@@ -77,6 +78,8 @@ export function createAgentOrchestrator(options = {}) {
       throw new TypeError('Agent orchestrator execution context is incomplete.');
     }
     const history = [];
+    let contextChars = prompt.trim().length + JSON.stringify(tools).length;
+    if (contextChars > MAX_CONTEXT_CHARS) throw new Error('Agent orchestrator context budget exceeded.');
     const seenCallIds = new Set();
     let toolCallCount = 0;
     const emit = (type, detail) => { try { context.recordAgentEvent?.(type, detail); } catch { /* Audit cannot change execution. */ } };
@@ -111,10 +114,14 @@ export function createAgentOrchestrator(options = {}) {
       for (const call of validated.toolCalls) {
         if (context.signal.aborted) throw new Error('Agent task cancelled.');
         const descriptor = availableTools.get(call.name);
+        const historyOverhead = call.name.length + call.id.length + 100;
+        const remainingContext = MAX_CONTEXT_CHARS - contextChars - historyOverhead;
+        if (remainingContext < 256) throw new Error('Agent orchestrator context budget exhausted before tool execution.');
         emit('tool.proposed', call.name + ' (' + descriptor.permission + ')');
         const result = await context.requestTool(call.name, call.arguments);
         toolCallCount++;
-        const serializedResult = boundedResult(result);
+        const serializedResult = boundedResult(result, Math.min(MAX_TOOL_RESULT_CHARS, remainingContext));
+        contextChars += historyOverhead + serializedResult.length;
         emit('tool.result', call.name + '; ' + serializedResult.length + ' chars');
         history.push({
           type: 'tool_result',
