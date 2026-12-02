@@ -68,7 +68,7 @@ const messages = [{ role: 'user', content: 'Explain tensile stress briefly.' }];
   await assert.rejects(() => routeChat({ messages, paidApproval: true }, {
     env: baseEnv,
     fetchImpl: async () => { calls++; throw new Error('must not call'); }
-  }), /server approval|disabled|not enabled/i);
+  }), /server enablement|disabled|not enabled/i);
   assert.equal(calls, 0, 'client approval cannot override server-side paid-provider disablement');
 }
 
