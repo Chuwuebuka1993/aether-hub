@@ -45,10 +45,11 @@ function allowedApiRoute(method, pathname) {
     'POST /v1/tasks'
   ]);
   if (fixed.has(method + ' ' + pathname)) return true;
-  const memoryId = pathname.startsWith('/v1/memory/notes/') ? pathname.slice('/v1/memory/notes/'.length) : '';
-  const memoryRoute = /^\\d{8}-\\d{4}-[0-9a-f-]{36}$/i.test(memoryId);
-  if (pathname === '/v1/memory/notes' && ['GET', 'POST'].includes(method)) return true;
-  if (memoryRoute && ['GET', 'PUT', 'DELETE'].includes(method)) return true;
+  const memoryPrefix = '/v1/memory/notes';
+  const memoryId = pathname.startsWith(memoryPrefix + '/') ? pathname.slice(memoryPrefix.length + 1) : '';
+  const memoryIdValid = memoryId.length === 36 && memoryId.split('').every(character => '0123456789abcdef-'.includes(character.toLowerCase()));
+  if (pathname === memoryPrefix && ['GET', 'POST'].includes(method)) return true;
+  if (memoryIdValid && ['GET', 'PUT', 'DELETE'].includes(method)) return true;
   const task = pathname.match(/^\/v1\/tasks\/([a-f0-9-]{1,64})(?:\/cancel|\/approvals\/([a-f0-9-]{1,64}))?$/);
   if (!task) return false;
   if (method === 'GET') return !pathname.endsWith('/cancel') && !pathname.includes('/approvals/');
