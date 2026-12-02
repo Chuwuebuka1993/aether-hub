@@ -9,6 +9,7 @@ Dependency-free Node.js 22 service for authenticated AFA model routing and bound
 - Exact-origin CORS, owner-password scrypt login, opaque HttpOnly sessions, and authenticated same-origin task endpoints.
 - Bounded task queue with configurable concurrency and retention, durable SQLite task records by default, safe restart recovery, and cancellation.
 - Principal-scoped task listing, inspection, cancellation and approval: the primary browser account and service bearer-token principal cannot read each other's tasks.
+- Persistent owner-scoped AFA Memory store and authenticated CRUD API; agents can search memories and save/delete only through the existing explicit write-approval gate.
 - Task-scoped tool permissions, approval pause/resume, and optional confined workspace tools.
 - Bounded AFA orchestrator using native Ollama structured tool calls, schema-aware tool descriptions, strict call validation, sequential tool-result feedback, an aggregate 32,000-character context budget, and an 8,000-character per-result cap.
 - No third-party package dependency.
@@ -40,7 +41,8 @@ Agent settings:
 - `AFA_AGENT_TOOL_PERMISSIONS`: server maximum permission classes. Defaults to `read,write`; network and compute are not enabled by this default.
 - `AFA_AGENT_MAX_STEPS`: maximum planner turns per task, 1–12, default 6.
 - `AFA_AGENT_MAX_TOOL_CALLS`: maximum tool calls per task, 1–24, default 8.
-- `AFA_TASK_DB_PATH`: SQLite database path; defaults to `./data/afa-tasks.sqlite` when the service is started directly. Set to a protected persistent volume path for hosted deployments.
+- `AFA_TASK_DB_PATH`: SQLite task database path; defaults to `./data/afa-tasks.sqlite` when the service is started directly.
+- `AFA_MEMORY_DB_PATH`: SQLite memory database path; defaults to `./data/afa-memory.sqlite`. Set to a protected persistent volume path for hosted deployments.
 - `AFA_WORKSPACE_ROOT`: optional existing directory that becomes the confined workspace root. If unset, no workspace tools are registered. On initialization the root is restricted to mode `0700`; use a service-owned directory and do not point it at a shared home directory.
 - `AFA_WORKSPACE_MAX_BYTES`: aggregate workspace file-size quota, default 104857600 (100 MiB), maximum 1 GiB.
 - `AFA_WORKSPACE_MAX_ENTRIES`: aggregate file/directory entry quota, default 10000, maximum 100000.
@@ -65,6 +67,9 @@ Start with `node services/model-router/router.mjs`. The service binds to loopbac
 - `GET /v1/tasks/{id}`: inspect task status and any pending approval.
 - `POST /v1/tasks/{id}/cancel`: cancel queued/running/approval-waiting work.
 - `POST /v1/tasks/{id}/approvals/{approvalId}`: approve or deny a pending tool action using exactly `{ "approved": true }` or `{ "approved": false }`.
+- `GET /v1/memory?q=...&limit=20`: list or search memories belonging to the authenticated principal.
+- `POST /v1/memory`: save a memory using `{ "title": "...", "content": "...", "tags": [] }`.
+- `DELETE /v1/memory/{id}`: delete one memory belonging to the authenticated principal.
 
 Write/network/compute tool calls pause at `awaiting_approval` and cannot execute until the exact pending approval is accepted. The approval summary is sanitized and does not contain raw tool input. The task's permission grant and approval are separate controls.
 
@@ -72,7 +77,13 @@ The workspace tools register only when `AFA_WORKSPACE_ROOT` is configured. They 
 
 ## Current limitations
 
-The default agent executor uses a local Ollama adapter with native structured function/tool calls. The AFA orchestrator validates each proposal against the registered tool catalogue, rejects unknown or malformed calls, applies step/call/context budgets, invokes tools through the task-scoped permission/approval broker, and returns bounded tool results to Ollama. The direct `/v1/chat` endpoint remains text-only. Agent tasks do not use Gemini or DeepSeek and do not silently fall back to paid providers. A local model without reliable native tool-call support fails closed.\n\nThe direct Node service persists task records, results and bounded events in SQLite. `AFA_TASK_DB_PATH` selects the database file; the default is `./data/afa-tasks.sqlite`. The service creates a private directory (0700) and database file (0600). Queued tasks are restored on restart. Running, cancelling and approval-waiting tasks are marked interrupted and are not replayed, so write operations cannot run twice merely because the service restarted. Database corruption or an invalid record stops startup rather than silently discarding task data.\n\nTask API access is scoped to a principal: cookie sessions for the single configured owner account share `account:primary`, while bearer-token clients use `service:token`. These are separate namespaces, not a multi-user account system. The current authentication layer still supports one owner password; multi-account provisioning, durable browser sessions, workspace quotas, and stronger filesystem race resistance remain outstanding. No deployment is performed by this branch.
+The default agent executor uses a local Ollama adapter with native structured function/tool calls. The AFA orchestrator validates each proposal against the registered tool catalogue, rejects unknown or malformed calls, applies step/call/context budgets, invokes tools through the task-scoped permission/approval broker, and returns bounded tool results to Ollama. The direct `/v1/chat` endpoint remains text-only. Agent tasks do not use Gemini or DeepSeek and do not silently fall back to paid providers. A local model without reliable native tool-call support fails closed.
+
+The direct Node service persists task records, results and bounded events in SQLite. `AFA_TASK_DB_PATH` selects the task database; the default is `./data/afa-tasks.sqlite`. `AFA_MEMORY_DB_PATH` selects the memory database; the default is `./data/afa-memory.sqlite`. The service creates private directories (0700) and database files (0600). Queued tasks are restored on restart. Running, cancelling and approval-waiting tasks are marked interrupted and are not replayed, so write operations cannot run twice merely because the service restarted. Database corruption or an invalid task record stops startup rather than silently discarding task data.
+
+AFA Memory supports up to 500 records per principal, 120-character titles, 20,000-character content and up to 12 tags per record. `memory.search` is a read tool. Agent `memory.save` and `memory.delete` calls require a per-task write grant and explicit approval for each operation. Direct API saves/deletes are explicit authenticated user actions. Memory API responses do not expose internal owner identifiers.
+
+Task and memory API access is scoped to a principal: cookie sessions for the single configured owner account share `account:primary`, while bearer-token clients use `service:token`. These are separate namespaces, not a multi-user account system. The current authentication layer still supports one owner password; multi-account provisioning, durable browser sessions, and stronger cross-process filesystem race resistance remain outstanding. No deployment is performed by this branch.
 
 ## Verification
 
