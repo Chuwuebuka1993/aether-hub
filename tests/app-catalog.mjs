@@ -30,7 +30,8 @@ assert.equal(byId.files.target, 'files', 'AFA Files reuses the local file picker
 assert.equal(byId.files.status, 'integrated', 'AFA Files includes the authenticated private workspace browser');
 assert.equal(byId.models.status, 'policy-only', 'model routing remains honestly marked policy-only');
 assert.equal(byId.cloud.status, 'launchers-only', 'cloud compute remains honestly marked launchers-only');
-assert.equal(byId.terminal.status, 'not-connected', 'terminal execution is not advertised before a secure runtime exists');
+assert.equal(byId.terminal.status, 'integrated', 'AFA Terminal exposes a bounded read-only workspace command interface');
+assert.match(byId.terminal.description, /read-only workspace terminal/i, 'terminal capability boundary is explicit');
 assert.equal(byId.agent.status, 'integrated', 'AFA Agent exposes its authenticated task runtime');
 assert.equal(byId.agent.target, 'agent', 'AFA Agent opens the integrated task workspace');
 assert.equal(byId.memory.target, 'notes', 'AFA Memory uses the existing device-local notes store');
@@ -56,6 +57,10 @@ assert.match(html, /approvals\//, 'AFA Agent exposes explicit write approval act
 assert.match(html, /durably|SQLite|persist/i, 'AFA Agent explains durable task retention and restart recovery');
 assert.equal(context.AFAHubUI.mount('agent', {}), true, 'Agent is a recognized AFA workspace');
 assert.match(html, /if\(id==='terminal'\)/, 'terminal workspace does not execute commands in the browser');
+assert.match(html, /terminalCommand/, 'AFA Terminal has a command input');
+assert.match(html, /v1\/workspace\/list/, 'AFA Terminal lists files through the authenticated workspace API');
+assert.match(html, /v1\/workspace\/read/, 'AFA Terminal reads text through the authenticated workspace API');
+assert.match(html, /unknown command|Unsupported command/i, 'AFA Terminal rejects commands outside its allowlist');
 assert.match(html, /workspacePath/, 'AFA Files exposes the private workspace browser');
 assert.match(html, /v1\/workspace\/list/, 'AFA Files lists authenticated workspace entries');
 assert.match(html, /v1\/workspace\/read/, 'AFA Files reads workspace files through the authenticated API');
