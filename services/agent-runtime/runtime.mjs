@@ -40,6 +40,7 @@ export function createAgentRuntime(options = {}) {
   }
   const concurrency = Math.floor(Math.max(1, Math.min(4, Number(options.concurrency) || 1)));
   const maxTasks = Math.floor(Math.max(1, Math.min(500, Number(options.maxTasks) || 100)));
+  const approvalTimeoutMs = Math.floor(Math.max(10, Math.min(15 * 60_000, Number(options.approvalTimeoutMs) || 5 * 60_000)));
   const tasks = new Map();
   const queue = [];
   const active = new Set();
@@ -89,7 +90,11 @@ export function createAgentRuntime(options = {}) {
     addEvent(task, 'tool.approval_requested', preview.name);
     return new Promise((resolve, reject) => {
       const signal = task.controller.signal;
-      const cleanup = () => signal.removeEventListener('abort', onAbort);
+      let timer;
+      const cleanup = () => {
+        signal.removeEventListener('abort', onAbort);
+        if (timer) clearTimeout(timer);
+      };
       const onAbort = () => {
         cleanup();
         task.pendingApproval = null;
@@ -110,6 +115,13 @@ export function createAgentRuntime(options = {}) {
         resolve();
       };
       signal.addEventListener('abort', onAbort, { once: true });
+      timer = setTimeout(() => {
+        cleanup();
+        task.pendingApproval = null;
+        task.approvalResolver = null;
+        addEvent(task, 'tool.approval_expired', preview.name);
+        reject(new Error('Tool approval expired.'));
+      }, approvalTimeoutMs);
     }).then(() => {
       if (task.controller.signal.aborted) throw new Error('Task cancelled.');
       addEvent(task, 'tool.started', preview.name);
