@@ -102,6 +102,7 @@ const title=document.createElement('b');title.textContent=task.status.replaceAll
 const stamp=document.createElement('span');stamp.className='muted';stamp.textContent=new Date(task.createdAt).toLocaleString();
 heading.append(title,stamp);
 const prompt=document.createElement('p');prompt.textContent=task.prompt;item.append(heading,prompt);
+const grants=document.createElement('p');grants.className='muted';grants.textContent='Permissions: '+(Array.isArray(task.permissions)&&task.permissions.length?task.permissions.join(', '):'none');item.append(grants);
 if(task.pendingApproval){
 const approval=document.createElement('div');approval.className='hub-note';
 const label=document.createElement('b');label.textContent='Approval required · '+task.pendingApproval.tool;
@@ -112,6 +113,15 @@ approval.append(label,summary,approve,deny);item.append(approval);
 }
 if(task.result?.content){const result=document.createElement('pre');result.className='hub-note';result.style.whiteSpace='pre-wrap';result.textContent=task.result.content;item.append(result)}
 if(task.error){const error=document.createElement('p');error.className='hub-note';error.textContent=task.error;item.append(error)}
+if(Array.isArray(task.events)&&task.events.length){
+const activity=document.createElement('details');activity.className='hub-panel';
+const summary=document.createElement('summary');summary.textContent='Activity ('+task.events.length+' events)';activity.append(summary);
+const timeline=document.createElement('ul');timeline.className='hub-list';
+for(const event of task.events.slice(-12)){
+const line=document.createElement('li');line.textContent=(event.at?new Date(event.at).toLocaleTimeString()+' · ':'')+String(event.type||'event').replaceAll('_',' ')+(event.detail?' · '+event.detail:'');timeline.append(line);
+}
+activity.append(timeline);item.append(activity);
+}
 if(['queued','running','awaiting_approval'].includes(task.status)){
 const cancel=document.createElement('button');cancel.className='btn secondary';cancel.textContent='Cancel task';
 cancel.onclick=async()=>{await fetch('./v1/tasks/'+encodeURIComponent(task.id)+'/cancel',{method:'POST',credentials:'same-origin'});await refreshAgentTasks()};
@@ -127,7 +137,7 @@ agentAuthenticated=response.ok;session.textContent=agentAuthenticated?'AUTHENTIC
 if(!agentAuthenticated){notice.textContent='Sign in through AFA AI to create and manage tasks.';renderAgentTasks([]);return}
 const tasksResponse=await fetch('./v1/tasks',{credentials:'same-origin',cache:'no-store'});
 if(!tasksResponse.ok)throw new Error('Task service unavailable.');
-const data=await tasksResponse.json();notice.textContent='Tasks and approval requests are temporary and remain in server memory only.';renderAgentTasks(data.tasks||[]);
+const data=await tasksResponse.json();notice.textContent='Task records and bounded activity events are stored durably by the router. Queued tasks recover after restart; in-flight tasks are marked interrupted and are never replayed.';renderAgentTasks(data.tasks||[]);
 }catch(error){agentAuthenticated=false;session.textContent='UNAVAILABLE';session.className='hub-disconnected';notice.textContent=error.message;renderAgentTasks([])}
 }
 $('agentCreate').onclick=async()=>{
