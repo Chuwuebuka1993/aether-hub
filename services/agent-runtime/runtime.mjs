@@ -97,8 +97,8 @@ export function createAgentRuntime(options = {}) {
     if (typeof input.prompt !== 'string' || !input.prompt.trim() || input.prompt.trim().length > MAX_PROMPT_CHARS) {
       throw new Error('A task prompt is required and must be no longer than 12000 characters.');
     }
-    if (Object.hasOwn(input, 'paidApproval')) {
-      throw new Error('paidApproval is not supported by the agent task API.');
+    if (Object.hasOwn(input, 'paidApproval') || Object.keys(input).some(key => key !== 'prompt')) {
+      throw new Error('Only a prompt is accepted by the agent task API.');
     }
     if (tasks.size >= maxTasks) throw new Error('Agent task capacity has been reached.');
     const task = {
