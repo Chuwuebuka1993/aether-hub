@@ -306,7 +306,11 @@ export function createRouterServer(options = {}) {
     .split(',').map(value => value.trim()).filter((value, index, all) =>
       ['read', 'write'].includes(value) && all.indexOf(value) === index);
   const workspaceToolsReady = env.AFA_WORKSPACE_ROOT
-    ? createWorkspaceTools({ rootDir: env.AFA_WORKSPACE_ROOT })
+    ? createWorkspaceTools({
+      rootDir: env.AFA_WORKSPACE_ROOT,
+      maxTotalBytes: Number(env.AFA_WORKSPACE_MAX_BYTES) || 100 * 1024 * 1024,
+      maxEntries: Number(env.AFA_WORKSPACE_MAX_ENTRIES) || 10_000
+    })
       .then(tools => { for (const tool of tools) toolRegistry.register(tool); return null; })
       .catch(() => new Error('AFA workspace tools could not be initialized.'))
     : Promise.resolve(null);
