@@ -3,12 +3,13 @@
   const PROVIDERS = {
     ollama: { tier: 'free', label: 'Ollama local', transport: 'local' },
     gemini: { tier: 'free', label: 'Gemini API free tier', transport: 'gateway' },
+    'cloudflare-ai': { tier: 'free', label: 'Cloudflare Workers AI free allocation', transport: 'gateway' },
     openrouter: { tier: 'free', label: 'OpenRouter free models', transport: 'gateway' },
     deepseek: { tier: 'paid', label: 'DeepSeek API', transport: 'gateway' },
     kimi: { tier: 'paid', label: 'Kimi API', transport: 'gateway' },
     perplexity: { tier: 'paid', label: 'Perplexity API', transport: 'gateway' }
   };
-  const DEFAULT_ORDER = ['ollama', 'gemini', 'openrouter', 'deepseek', 'kimi', 'perplexity'];
+  const DEFAULT_ORDER = ['ollama', 'cloudflare-ai', 'gemini', 'openrouter', 'deepseek', 'kimi', 'perplexity'];
   function eligibleProviders(policy, paidApproved) {
     const input = policy && typeof policy === 'object' ? policy : {};
     const order = Array.isArray(input.providerOrder) ? input.providerOrder : DEFAULT_ORDER;
