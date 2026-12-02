@@ -38,6 +38,7 @@ function allowedApiRoute(method, pathname) {
     'GET /v1/workspace/list',
     'GET /v1/workspace/read',
     'GET /v1/research/crossref',
+    'GET /v1/audit',
     'GET /v1/memory/notes',
     'POST /v1/memory/notes',
     'POST /v1/chat',
