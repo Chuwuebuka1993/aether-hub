@@ -48,6 +48,12 @@ The existing AFA desktop launcher now identifies AFA AI and AFA Agent as integra
 
 The AFA Models panel is explicitly a local policy preview. It does not override server-side routing or claim to report live provider health. Actual provider configuration and health belong to the authenticated AFA AI service. AFA AI and Agent are marked INTEGRATED in source; this development branch is not deployed, so live service availability still depends on the approved backend deployment.
 
+## AFA Memory and agent knowledge tools (v1.3)
+
+AFA Memory is now an authenticated server-backed workspace, separate from device-local Notes. It supports owner-scoped search, saving and deletion through the same-origin API. The agent tool catalogue exposes `memory.search` (read permission), `memory.save` and `memory.delete` (write permission plus explicit per-action approval). Memory records are stored in a private SQLite database, capped at 500 records per principal and 20,000 characters per record. The default database path is `./data/afa-memory.sqlite`, configurable through `AFA_MEMORY_DB_PATH`.
+
+This remains a single-owner login system with a separate service-token namespace, not multi-account registration. The memory UI and backend are integrated in this development branch but are not deployed.
+
 ## Deployment
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
