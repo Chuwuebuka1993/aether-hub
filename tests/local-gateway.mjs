@@ -31,6 +31,7 @@ await writeFile(join(root, 'manifest.webmanifest'), '{}');
 await writeFile(join(root, 'icons', 'afa-icon.svg'), '<svg/>');
 await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
 const routerOrigin = 'http://127.0.0.1:' + upstream.address().port;
+assert.throws(() => createLocalGatewayServer({ staticRoot: root, routerOrigin: 'https://example.com' }), /loopback HTTP origin/);
 const gateway = createLocalGatewayServer({ staticRoot: root, routerOrigin });
 await new Promise(resolve => gateway.listen(0, '127.0.0.1', resolve));
 const base = 'http://127.0.0.1:' + gateway.address().port;
@@ -60,6 +61,11 @@ try {
     body: JSON.stringify({ prompt: 'inspect project', permissions: ['read'] })
   });
   assert.equal(task.status, 202);
+  const oversized = await fetch(base + '/v1/chat', {
+    method: 'POST', headers: { origin: base, 'content-type': 'application/json' },
+    body: JSON.stringify({ prompt: 'x'.repeat(40 * 1024) })
+  });
+  assert.equal(oversized.status, 413, 'oversized request bodies are rejected without forwarding');
   assert.deepEqual(await task.json(), {
     body: JSON.stringify({ prompt: 'inspect project', permissions: ['read'] }),
     origin: base
