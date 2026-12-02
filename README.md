@@ -9,11 +9,11 @@ This branch preserves the Chromebook v0.1 desktop and adds a first executable mo
 - Responsive phone/laptop desktop shell, Start menu, taskbar, draggable/snappable windows and local engineering utilities.
 - AFA AI Model Router with a browser-side provider client and free-first retry policy.
 - Local Ollama adapter using the local `/api/chat` endpoint (requires Ollama to be running and configured to allow the AFA app origin).
-- Gemini API adapter through a separate authenticated Cloudflare Worker. Gemini free-tier model IDs must be explicitly allowlisted in the gateway.
+- Cloudflare Workers AI binding adapter using its documented 10,000-Neuron daily free allocation (model allowlist required), plus Gemini API adapter through a separate authenticated Cloudflare Worker. Gemini free-tier model IDs must be explicitly allowlisted in the gateway.
 - OpenRouter adapter restricted to `openrouter/free` or model IDs ending in `:free`.
 - DeepSeek, Kimi/Moonshot and Perplexity adapters through the same gateway, classified as paid and requiring both a gateway-level enablement setting and explicit per-task approval.
 - Gateway credentials are server-side Worker secrets. The browser only holds the gateway access token in sessionStorage for the current browser session.
-- Provider failover retries network/CORS errors, HTTP 408, 425, 429 and 5xx. Authentication, permission and malformed-request errors stop immediately rather than masking configuration faults.
+- Provider failover retries network/CORS errors, unavailable model responses (404), HTTP 408, 425, 429 and 5xx. Authentication, permission and malformed-request errors stop immediately rather than masking configuration faults.
 - A retired GitHub Models endpoint is not included. Cloud Code is surfaced as an IDE/workstation integration, not misrepresented as a model API.
 - Existing engineering workflows, local calculator, tensile test tool, notes and file picker remain in the desktop shell.
 
@@ -25,7 +25,7 @@ The model gateway is source code only until separately deployed and configured. 
 
 ## Important billing boundaries
 
-- Gemini is free only for models and quotas eligible on the configured Google AI Studio project. The gateway requires an explicit allowlist.
+- Cloudflare Workers AI has a documented 10,000-Neuron daily free allocation; model-level paid exceptions must be excluded from AFA's allowlist. Gemini is free only for models and quotas eligible on the configured Google AI Studio project. The gateway requires an explicit allowlist.
 - OpenRouter is restricted to free routes/models. Provider-side free limits still apply.
 - DeepSeek, Kimi and Perplexity APIs are treated as paid, even if their separate consumer chat products offer free access.
 - Paid API calls are blocked unless `AFA_PAID_ENABLED=true` is set in the gateway and the user approves paid fallback for that specific task.
