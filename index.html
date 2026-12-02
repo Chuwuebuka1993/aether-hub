@@ -77,13 +77,72 @@ $('openModels').onclick=()=>window.dispatchEvent(new CustomEvent('afa:open-app',
 refreshSession();
 }
 else if(id==='agent'){
-b.innerHTML='<h3>AFA Agent</h3><p class="muted">BOUNDED TASK RUNTIME · MODEL-ROUTED</p><p>Submit a prompt as a managed task, inspect its status and cancel queued or running work. This runtime does not execute shell commands, browse websites or access files.</p><div class="hub-panel"><div class="hub-row"><b>Authentication</b><span id="agentSession" class="hub-disconnected">CHECKING</span></div><p id="agentNotice" class="hub-note">Checking your AFA session…</p><button class="btn secondary" id="agentSignIn">Open AFA AI sign-in</button></div><label for="agentPrompt" class="muted">Task prompt</label><textarea id="agentPrompt" style="width:100%;min-height:100px;margin:6px 0" maxlength="12000" placeholder="Describe one bounded research, reasoning or engineering task…"></textarea><div class="hub-actions"><button class="btn" id="agentCreate">Create task</button><button class="btn secondary" id="agentRefresh">Refresh tasks</button></div><div class="hub-row" style="margin-top:14px"><b>Task queue</b><span class="muted" id="agentCount">0 tasks</span></div><div id="agentTasks" class="hub-list" aria-live="polite"></div>';
+b.innerHTML='<h3>AFA Agent</h3><p class="muted">BOUNDED TASK RUNTIME · PERMISSIONED TOOLS</p><p>Submit a managed task, inspect progress and cancel work. Workspace file tools are available only when the server has a workspace configured. A task must receive a permission grant, and every write pauses for your approval.</p><div class="hub-panel"><div class="hub-row"><b>Authentication</b><span id="agentSession" class="hub-disconnected">CHECKING</span></div><p id="agentNotice" class="hub-note">Checking your AFA session…</p><button class="btn secondary" id="agentSignIn">Open AFA AI sign-in</button></div><label for="agentPrompt" class="muted">Task prompt</label><textarea id="agentPrompt" style="width:100%;min-height:100px;margin:6px 0" maxlength="12000" placeholder="Describe one bounded research, reasoning or engineering task…"></textarea><label class="hub-row" style="justify-content:flex-start;gap:8px;margin:10px 0"><input type="checkbox" id="agentAllowWrite"><span>Allow this task to write workspace files (each write still requires approval)</span></label><div class="hub-actions"><button class="btn" id="agentCreate">Create task</button><button class="btn secondary" id="agentRefresh">Refresh tasks</button></div><div class="hub-row" style="margin-top:14px"><b>Task queue</b><span class="muted" id="agentCount">0 tasks</span></div><div id="agentTasks" class="hub-list" aria-live="polite"></div>';
 const session=$('agentSession'),notice=$('agentNotice'),list=$('agentTasks'),count=$('agentCount');
 let agentAuthenticated=false;
 $('agentSignIn').onclick=()=>window.dispatchEvent(new CustomEvent('afa:open-app',{detail:'ai'}));
-function renderAgentTasks(tasks){list.replaceChildren();count.textContent=tasks.length+' tasks';if(!tasks.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No tasks yet.';list.append(empty);return}for(const task of tasks){const item=document.createElement('div');item.className='hub-panel';const heading=document.createElement('div');heading.className='hub-row';const title=document.createElement('b');title.textContent=task.status.toUpperCase();const stamp=document.createElement('span');stamp.className='muted';stamp.textContent=new Date(task.createdAt).toLocaleString();heading.append(title,stamp);const prompt=document.createElement('p');prompt.textContent=task.prompt;item.append(heading,prompt);if(task.result?.content){const result=document.createElement('pre');result.className='hub-note';result.style.whiteSpace='pre-wrap';result.textContent=task.result.content;item.append(result)}if(task.error){const error=document.createElement('p');error.className='hub-note';error.textContent=task.error;item.append(error)}if(['queued','running'].includes(task.status)){const cancel=document.createElement('button');cancel.className='btn secondary';cancel.textContent='Cancel task';cancel.onclick=async()=>{await fetch('./v1/tasks/'+encodeURIComponent(task.id)+'/cancel',{method:'POST',credentials:'same-origin'});await refreshAgentTasks()};item.append(cancel)}list.append(item)}}
-async function refreshAgentTasks(){try{const response=await fetch('./v1/session',{credentials:'same-origin',cache:'no-store'});agentAuthenticated=response.ok;session.textContent=agentAuthenticated?'AUTHENTICATED':'SIGNED OUT';session.className=agentAuthenticated?'hub-ready':'hub-disconnected';if(!agentAuthenticated){notice.textContent='Sign in through AFA AI to create and manage tasks.';renderAgentTasks([]);return}const tasksResponse=await fetch('./v1/tasks',{credentials:'same-origin',cache:'no-store'});if(!tasksResponse.ok)throw new Error('Task service unavailable.');const data=await tasksResponse.json();notice.textContent='Tasks are temporary and remain in server memory only.';renderAgentTasks(data.tasks||[])}catch(e){agentAuthenticated=false;session.textContent='UNAVAILABLE';session.className='hub-disconnected';notice.textContent=e.message;renderAgentTasks([])}}
-$('agentCreate').onclick=async()=>{const prompt=$('agentPrompt').value.trim();if(!agentAuthenticated||!prompt){notice.textContent='Sign in and enter a task prompt first.';return}const button=$('agentCreate');button.disabled=true;notice.textContent='Submitting task…';try{const response=await fetch('./v1/tasks',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({prompt})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Task creation failed.');$('agentPrompt').value='';notice.textContent='Task '+data.task.id+' accepted.';await refreshAgentTasks()}catch(e){notice.textContent=e.message}finally{button.disabled=false}};
+async function submitAgentApproval(task,approved){
+const button=event?.currentTarget;
+if(button)button.disabled=true;
+try{
+const response=await fetch('./v1/tasks/'+encodeURIComponent(task.id)+'/approvals/'+encodeURIComponent(task.pendingApproval.id),{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({approved})});
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||'Approval could not be recorded.');
+notice.textContent=approved?'Tool approved for this task.':'Tool request denied.';
+await refreshAgentTasks();
+}catch(error){notice.textContent=error.message}
+finally{if(button)button.disabled=false}
+}
+function renderAgentTasks(tasks){
+list.replaceChildren();count.textContent=tasks.length+' tasks';
+if(!tasks.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No tasks yet.';list.append(empty);return}
+for(const task of tasks){
+const item=document.createElement('div');item.className='hub-panel';
+const heading=document.createElement('div');heading.className='hub-row';
+const title=document.createElement('b');title.textContent=task.status.replaceAll('_',' ').toUpperCase();
+const stamp=document.createElement('span');stamp.className='muted';stamp.textContent=new Date(task.createdAt).toLocaleString();
+heading.append(title,stamp);
+const prompt=document.createElement('p');prompt.textContent=task.prompt;item.append(heading,prompt);
+if(task.pendingApproval){
+const approval=document.createElement('div');approval.className='hub-note';
+const label=document.createElement('b');label.textContent='Approval required · '+task.pendingApproval.tool;
+const summary=document.createElement('p');summary.textContent=task.pendingApproval.summary;
+const approve=document.createElement('button');approve.className='btn';approve.textContent='Approve this action';approve.onclick=()=>submitAgentApproval(task,true);
+const deny=document.createElement('button');deny.className='btn secondary';deny.textContent='Deny';deny.onclick=()=>submitAgentApproval(task,false);
+approval.append(label,summary,approve,deny);item.append(approval);
+}
+if(task.result?.content){const result=document.createElement('pre');result.className='hub-note';result.style.whiteSpace='pre-wrap';result.textContent=task.result.content;item.append(result)}
+if(task.error){const error=document.createElement('p');error.className='hub-note';error.textContent=task.error;item.append(error)}
+if(['queued','running','awaiting_approval'].includes(task.status)){
+const cancel=document.createElement('button');cancel.className='btn secondary';cancel.textContent='Cancel task';
+cancel.onclick=async()=>{await fetch('./v1/tasks/'+encodeURIComponent(task.id)+'/cancel',{method:'POST',credentials:'same-origin'});await refreshAgentTasks()};
+item.append(cancel);
+}
+list.append(item);
+}
+}
+async function refreshAgentTasks(){
+try{
+const response=await fetch('./v1/session',{credentials:'same-origin',cache:'no-store'});
+agentAuthenticated=response.ok;session.textContent=agentAuthenticated?'AUTHENTICATED':'SIGNED OUT';session.className=agentAuthenticated?'hub-ready':'hub-disconnected';
+if(!agentAuthenticated){notice.textContent='Sign in through AFA AI to create and manage tasks.';renderAgentTasks([]);return}
+const tasksResponse=await fetch('./v1/tasks',{credentials:'same-origin',cache:'no-store'});
+if(!tasksResponse.ok)throw new Error('Task service unavailable.');
+const data=await tasksResponse.json();notice.textContent='Tasks and approval requests are temporary and remain in server memory only.';renderAgentTasks(data.tasks||[]);
+}catch(error){agentAuthenticated=false;session.textContent='UNAVAILABLE';session.className='hub-disconnected';notice.textContent=error.message;renderAgentTasks([])}
+}
+$('agentCreate').onclick=async()=>{
+const prompt=$('agentPrompt').value.trim();
+if(!agentAuthenticated||!prompt){notice.textContent='Sign in and enter a task prompt first.';return}
+const button=$('agentCreate');button.disabled=true;notice.textContent='Submitting task…';
+try{
+const permissions=['read'];if($('agentAllowWrite').checked)permissions.push('write');
+const response=await fetch('./v1/tasks',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,permissions})});
+const data=await response.json();if(!response.ok)throw new Error(data.error||'Task creation failed.');
+$('agentPrompt').value='';$('agentAllowWrite').checked=false;notice.textContent='Task '+data.task.id+' accepted.';await refreshAgentTasks();
+}catch(error){notice.textContent=error.message}
+finally{button.disabled=false}
+};
 $('agentRefresh').onclick=refreshAgentTasks;
 refreshAgentTasks();
 }
