@@ -111,4 +111,25 @@ const ctx = { waitUntil() {} };
   assert.equal(response.status, 404, 'arbitrary research proxy destinations are not exposed');
 }
 
+{
+  const id = '123e4567-e89b-42d3-a456-426614174000';
+  for (const [method, path] of [
+    ['GET', '/v1/memory/notes'],
+    ['POST', '/v1/memory/notes'],
+    ['GET', '/v1/memory/notes/' + id],
+    ['PUT', '/v1/memory/notes/' + id],
+    ['DELETE', '/v1/memory/notes/' + id]
+  ]) {
+    const response = await worker.fetch(new Request('https://hub.example' + path, {
+      method, headers: { origin: 'https://hub.example', cookie: 'afa_session=owner', 'content-type': 'application/json' },
+      body: ['POST', 'PUT'].includes(method) ? JSON.stringify({ title: 'Note', content: 'Text' }) : undefined
+    }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+    assert.equal(response.status, 200, method + ' memory route is allowlisted');
+  }
+  const forbidden = await worker.fetch(new Request('https://hub.example/v1/memory/notes/' + id, {
+    method: 'PATCH', headers: { origin: 'https://hub.example' }
+  }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(forbidden.status, 404);
+}
+
 console.log('AFA same-origin API proxy tests passed');
