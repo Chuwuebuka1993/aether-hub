@@ -9,15 +9,21 @@ export default {
       'GET /v1/workspace/list',
       'GET /v1/workspace/read',
       'GET /v1/research/crossref',
+      'GET /v1/memory/notes',
+      'POST /v1/memory/notes',
       'POST /v1/chat',
       'GET /v1/tasks',
       'POST /v1/tasks'
     ]);
+    const memoryApiRoute = /^\\/v1\\/memory\\/notes(?:\\/[0-9a-f-]{36})?$/i.test(url.pathname) &&
+      ((request.method === 'GET' && url.pathname.startsWith('/v1/memory/notes')) ||
+       (request.method === 'PUT' && url.pathname !== '/v1/memory/notes') ||
+       (request.method === 'DELETE' && url.pathname !== '/v1/memory/notes'));
     const taskApiRoute = /^\/v1\/tasks\/[a-f0-9-]+(?:\/cancel|\/approvals\/[a-f0-9-]+)?$/.test(url.pathname) &&
       ((request.method === 'GET' && !url.pathname.endsWith('/cancel') && !url.pathname.includes('/approvals/')) ||
        (request.method === 'POST' && (url.pathname.endsWith('/cancel') || url.pathname.includes('/approvals/'))));
     if (url.pathname.startsWith('/v1/')) {
-      if (!apiRoutes.has(request.method + ' ' + url.pathname) && !taskApiRoute) {
+      if (!apiRoutes.has(request.method + ' ' + url.pathname) && !taskApiRoute && !memoryApiRoute) {
         return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
       }
       let routerOrigin;
