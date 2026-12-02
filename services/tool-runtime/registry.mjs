@@ -146,6 +146,7 @@ export function createToolRegistry(options = {}) {
   return Object.freeze({
     register,
     list: () => [...tools.values()].map(({ name, description, permission }) => ({ name, description, permission })),
+    describe: () => [...tools.values()].map(({ name, description, permission, schema }) => ({ name, description, permission, schema: structuredClone(schema) })),
     preview,
     invoke,
     audit: () => audit.map(event => ({ ...event }))
