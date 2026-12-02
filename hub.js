@@ -9,7 +9,7 @@
   ];
   const APP_CATALOG = [
     { id: 'ai', name: 'AFA AI', group: 'Intelligence', status: 'integrated', description: 'Authenticated same-origin model router with local Ollama and optional approval-gated remote providers.', target: 'ai' },
-    { id: 'agent', name: 'AFA Agent', group: 'Intelligence', status: 'integrated', description: 'Authenticated task workspace with structured local Ollama tool planning, permission grants, explicit write approvals and durable task recovery.', target: 'agent' },
+    { id: 'agent', name: 'AFA Agent', group: 'Intelligence', status: 'integrated', description: 'Authenticated task workspace with structured local Ollama tool planning, permission grants, explicit write approvals, durable task recovery and persistent owner-scoped tool audit history.', target: 'agent' },
     { id: 'research', name: 'AFA Research', group: 'Research', status: 'integrated', description: 'Search free Crossref publication metadata through the authenticated AFA API, open arXiv searches and save notes locally. Full-text retrieval is not included.', target: 'research' },
     { id: 'forge', name: 'AFA Forge', group: 'Development', status: 'integrated', description: 'Build local HTML prototypes in a sandbox or scaffold workspace projects through AFA Agent with explicit directory and file approvals.', target: 'studio' },
     { id: 'terminal', name: 'AFA Terminal', group: 'Execution', status: 'integrated', description: 'Read-only workspace terminal for the private AFA files area with help, pwd, ls, cd and cat. No OS shell, arbitrary execution or direct write commands.', target: 'terminal' },
