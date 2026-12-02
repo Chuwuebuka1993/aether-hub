@@ -9,6 +9,8 @@ assert.match(source, /AFA_ROUTER_TOKEN/);
 assert.match(source, /AFA_LOGIN_PASSWORD_HASH/);
 assert.match(source, /AFA_MEMORY_ENABLED/);
 assert.match(source, /AFA_MEMORY_DB_PATH/);
+assert.match(source, /AFA_AUDIT_ENABLED/);
+assert.match(source, /AFA_AUDIT_DB_PATH/);
 assert.match(source, /127\.0\.0\.1/);
 assert.match(source, /AFA_ALLOWED_ORIGINS/);
 assert.match(source, /AFA_COOKIE_SECURE/);
