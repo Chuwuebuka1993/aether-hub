@@ -66,6 +66,10 @@ AFA Forge now submits project-building tasks to the authenticated AFA Agent runt
 
 The Engineering workspace now includes validated metric calculations for theoretical spindle speed, turning feed rate, milling feed rate, approximate ISO metric tap-drill size, and milling material-removal rate. The formulas are implemented in a separately tested module and are also cached by the PWA shell. These are calculation aids, not machine-specific cutting recommendations: confirm cutting speed, feeds, tooling, machine limits and thread drill sizes against the material/tool manufacturer and applicable standards.
 
+## AFA Terminal workspace console (v1.7)
+
+AFA Terminal now provides a bounded read-only command interface over the authenticated private workspace: `help`, `pwd`, `ls`, `cd`, `cat` and `clear`. It uses only the workspace list/read APIs, bounds displayed output, and rejects unsupported commands. It is not a POSIX shell, does not launch processes, and cannot execute scripts. Directory creation and file modification remain approval-gated AFA Agent operations.
+
 ## Deployment
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
