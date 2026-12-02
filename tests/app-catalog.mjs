@@ -24,6 +24,7 @@ const byId = Object.fromEntries(apps.map(app => [app.id, app]));
 assert.equal(byId.ai.target, 'ai', 'AFA AI opens its authenticated chat workspace');
 assert.equal(byId.ai.status, 'integrated', 'AFA AI exposes the authenticated model-router workspace');
 assert.equal(byId.research.target, 'research', 'AFA Research reuses the existing local research desk');
+assert.equal(byId.research.status, 'integrated', 'AFA Research exposes its authenticated Crossref metadata integration');
 assert.match(html, /searchCrossref/, 'AFA Research exposes Crossref metadata search');
 assert.match(html, /v1\/research\/crossref/, 'AFA Research uses the authenticated same-origin search API');
 assert.match(html, /item\.title/, 'research results are rendered as text metadata');
