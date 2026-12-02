@@ -21,7 +21,8 @@ for (const app of apps) {
 }
 
 const byId = Object.fromEntries(apps.map(app => [app.id, app]));
-assert.equal(byId.ai.target, 'models', 'AFA AI opens the model policy workspace without claiming inference');
+assert.equal(byId.ai.target, 'models', 'AFA AI opens the authenticated model workspace');
+assert.equal(byId.ai.status, 'connected', 'AFA AI exposes the authenticated model-router workspace');
 assert.equal(byId.research.target, 'research', 'AFA Research reuses the existing local research desk');
 assert.equal(byId.forge.target, 'studio', 'AFA Forge reuses the existing sandboxed scratchpad');
 assert.equal(byId.files.target, 'files', 'AFA Files reuses the local file picker');
@@ -37,7 +38,12 @@ assert.match(html, /\['agent','AFA Agent'/, 'AFA Agent is available from the des
 assert.match(html, /\['terminal','AFA Terminal'/, 'AFA Terminal is available from the desktop launcher');
 assert.match(html, /\['browser','AFA Browser'/, 'AFA Browser is available from the desktop launcher');
 assert.match(html, /\['settings','AFA Settings'/, 'AFA Settings is available from the desktop launcher');
-assert.match(html, /if\(id==='agent'\)/, 'unconnected agent workspace explains its disabled execution boundary');
+assert.match(html, /if\(id==='agent'\)/, 'AFA Agent workspace is mounted in the desktop shell');
+assert.match(html, /\.\/v1\/tasks/, 'AFA Agent uses the same-origin task API');
+assert.match(html, /agentAllowWrite/, 'AFA Agent exposes a per-task write grant');
+assert.match(html, /approvals\//, 'AFA Agent exposes explicit write approval actions');
+assert.match(html, /durably|SQLite|persist/i, 'AFA Agent explains durable task retention and restart recovery');
+assert.equal(context.AFAHubUI.mount('agent', {}), true, 'Agent is a recognized AFA workspace');
 assert.match(html, /if\(id==='terminal'\)/, 'terminal workspace does not execute commands in the browser');
 assert.match(html, /if\(id==='settings'\)/, 'local-first settings explain storage and network boundaries');
 assert.match(source, /hubAppDetail/, 'the Control Center explains selected workspace readiness');
