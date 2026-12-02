@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { randomBytes, scryptSync } from 'node:crypto';
 import { createServer } from 'node:http';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createRouterServer } from '../services/model-router/router.mjs';
 import { createLocalGatewayServer } from '../services/local-gateway/server.mjs';
 
@@ -8,6 +11,8 @@ const password = 'AFA-local-e2e-owner-password';
 const salt = randomBytes(16).toString('hex');
 const passwordHash = 'scrypt$' + salt + '$' + scryptSync(password, salt, 32).toString('hex');
 const token = randomBytes(32).toString('hex');
+const workspaceRoot = await mkdtemp(join(tmpdir(), 'afa-gateway-e2e-workspace-'));
+await writeFile(join(workspaceRoot, 'project-note.txt'), 'workspace file reached through local gateway');
 const portReservation = createServer();
 await new Promise(resolve => portReservation.listen(0, '127.0.0.1', resolve));
 const gatewayPort = portReservation.address().port;
@@ -20,7 +25,8 @@ const router = createRouterServer({
     AFA_ALLOWED_ORIGINS: 'http://127.0.0.1:' + gatewayPort,
     AFA_COOKIE_SECURE: 'false',
     AFA_PROVIDER_ORDER: 'ollama',
-    AFA_AGENT_TOOL_PERMISSIONS: 'read'
+    AFA_AGENT_TOOL_PERMISSIONS: 'read',
+    AFA_WORKSPACE_ROOT: workspaceRoot
   },
   agentExecutor: async prompt => ({ content: 'AFA local task completed: ' + prompt, provider: 'fixture', model: 'fixture' })
 });
@@ -42,6 +48,15 @@ try {
   const session = await fetch(base + '/v1/session', { headers: { origin: base, cookie } });
   assert.equal(session.status, 200);
 
+  const workspaceList = await fetch(base + '/v1/workspace/list', { headers: { origin: base, cookie } });
+  assert.equal(workspaceList.status, 200);
+  assert.deepEqual((await workspaceList.json()).entries, [{ name: 'project-note.txt', type: 'file' }]);
+  const workspaceRead = await fetch(base + '/v1/workspace/read?path=project-note.txt', {
+    headers: { origin: base, cookie }
+  });
+  assert.equal(workspaceRead.status, 200);
+  assert.equal((await workspaceRead.json()).content, 'workspace file reached through local gateway');
+
   const created = await fetch(base + '/v1/tasks', {
     method: 'POST', headers: { ...headers, cookie },
     body: JSON.stringify({ prompt: 'verify local task execution', permissions: ['read'] })
@@ -61,5 +76,6 @@ try {
 } finally {
   await new Promise(resolve => gateway.close(resolve));
   await new Promise(resolve => router.close(resolve));
+  await rm(workspaceRoot, { recursive: true, force: true });
 }
 console.log('AFA local gateway to authenticated router end-to-end tests passed');
