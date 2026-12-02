@@ -58,7 +58,7 @@ This remains a single-owner login system with a separate service-token namespace
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
 
-The Worker source is `cloudflare/worker.js`. It serves the allowlisted static assets from the repository's `main` branch and, when `AFA_ROUTER_ORIGIN` is configured, proxies only the explicit `/v1/*` session/chat routes over HTTPS to the model router. The proxy does not forward browser Authorization headers. Configure the router origin, protected router environment, TLS, and exact app origin before enabling this path.
+The Worker source is `cloudflare/worker.js`. It serves the allowlisted static assets from the repository's `main` branch and, when `AFA_ROUTER_ORIGIN` is configured, proxies only the explicit `/v1/*` session/chat/task/memory routes over HTTPS to the model router. The proxy does not forward browser Authorization headers. Configure the router origin, protected router environment, TLS, and exact app origin before enabling this path.
 
 ## Run locally
 
