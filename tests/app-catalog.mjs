@@ -49,6 +49,10 @@ assert.match(html, /approvals\//, 'AFA Agent exposes explicit write approval act
 assert.match(html, /durably|SQLite|persist/i, 'AFA Agent explains durable task retention and restart recovery');
 assert.equal(context.AFAHubUI.mount('agent', {}), true, 'Agent is a recognized AFA workspace');
 assert.match(html, /if\(id==='terminal'\)/, 'terminal workspace does not execute commands in the browser');
+assert.match(html, /workspacePath/, 'AFA Files exposes the private workspace browser');
+assert.match(html, /v1\/workspace\/list/, 'AFA Files lists authenticated workspace entries');
+assert.match(html, /v1\/workspace\/read/, 'AFA Files reads workspace files through the authenticated API');
+assert.match(html, /read-only|Writes require AFA Agent approval/i, 'AFA Files does not bypass Agent write approvals');
 assert.match(html, /if\(id==='settings'\)/, 'local-first settings explain storage and network boundaries');
 assert.match(html, /authenticated AFA AI|AFA AI service/, 'settings accurately describe the connected authenticated model service');
 assert.match(html, /remote compute is not connected|No remote compute/, 'settings do not imply cloud compute is operational');
