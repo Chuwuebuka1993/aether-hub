@@ -25,3 +25,5 @@ jobs:
           node tests/smoke.mjs
           node tests/check-inline.mjs
           node tests/hub-config.mjs
+          node tests/provider-client.mjs
+          node tests/gateway-worker.mjs
