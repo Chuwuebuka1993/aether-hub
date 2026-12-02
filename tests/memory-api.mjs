@@ -20,7 +20,7 @@ const server = createRouterServer({
     AFA_ALLOWED_ORIGINS: origin,
     AFA_COOKIE_SECURE: 'false'
   },
-  memoryStore,
+  memoryStore: store,
   agentExecutor: async prompt => ({ content: 'done: ' + prompt })
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
