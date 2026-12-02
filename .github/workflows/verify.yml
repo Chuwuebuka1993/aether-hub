@@ -33,5 +33,6 @@ jobs:
           node tests/agent-runtime.mjs
           node tests/agent-orchestrator.mjs
           node tests/ollama-planner.mjs
+          node tests/agent-orchestrator-api.mjs
           node tests/agent-task-api.mjs
           node tests/tool-runtime.mjs
