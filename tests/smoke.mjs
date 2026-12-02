@@ -25,7 +25,7 @@ assert.match(sw, /request\.mode === 'navigate'/);
 assert.doesNotMatch(sw, /keys\.filter\(key => key !== CACHE_NAME\)/);
 assert.match(html, /function evaluateMathExpression/);
 assert.doesNotMatch(html, /Function\(/);
-assert.match(html, /Engineering Lab/);
+assert.match(html, /AFA Engineering/);
 assert.match(html, /icons\/afa-icon\.svg/);
 assert.doesNotMatch(html, /w\.el\.style\.left=\(7\+i\*2\)/);
 assert.match(worker, /'icons\/afa-icon\.svg': 'image\/svg\+xml'/);
