@@ -4,6 +4,7 @@ const MAX_PROMPT_CHARS = 12_000;
 const MAX_RESULT_CHARS = 24_000;
 const MAX_EVENTS = 24;
 const TERMINAL = new Set(['completed', 'failed', 'cancelled']);
+const TOOL_PERMISSIONS = new Set(['read', 'write', 'network', 'compute']);
 
 function publicTask(task) {
   return {
@@ -15,6 +16,7 @@ function publicTask(task) {
     completedAt: task.completedAt,
     result: task.result,
     error: task.error,
+    pendingApproval: task.pendingApproval ? { ...task.pendingApproval } : null,
     events: task.events.map(event => ({ ...event }))
   };
 }
@@ -27,6 +29,14 @@ function addEvent(task, type, detail) {
 export function createAgentRuntime(options = {}) {
   const executor = options.executor;
   if (typeof executor !== 'function') throw new TypeError('Agent runtime requires an executor function.');
+  const toolRegistry = options.toolRegistry || null;
+  if (toolRegistry && (typeof toolRegistry.preview !== 'function' || typeof toolRegistry.invoke !== 'function')) {
+    throw new TypeError('Agent tool registry must provide preview and invoke methods.');
+  }
+  const permissions = [...new Set(Array.isArray(options.permissions) ? options.permissions : ['read'])];
+  if (permissions.some(permission => !TOOL_PERMISSIONS.has(permission))) {
+    throw new TypeError('Agent tool permissions contain an unsupported permission.');
+  }
   const concurrency = Math.floor(Math.max(1, Math.min(4, Number(options.concurrency) || 1)));
   const maxTasks = Math.floor(Math.max(1, Math.min(500, Number(options.maxTasks) || 100)));
   const tasks = new Map();
@@ -43,8 +53,72 @@ export function createAgentRuntime(options = {}) {
   function finish(task, status, detail) {
     task.status = status;
     task.completedAt = new Date().toISOString();
+    task.pendingApproval = null;
+    task.approvalResolver = null;
     if (detail) addEvent(task, 'task.' + status, detail);
     else addEvent(task, 'task.' + status);
+  }
+
+  function requestTool(task, name, input) {
+    if (!toolRegistry) throw new Error('Agent tools are not configured.');
+    if (task.status !== 'running' || task.controller?.signal.aborted) throw new Error('Task cannot invoke tools in its current state.');
+    if (task.pendingApproval) throw new Error('A tool approval is already pending for this task.');
+    const preview = toolRegistry.preview(name, input);
+    if (!permissions.includes(preview.permission)) {
+      addEvent(task, 'tool.denied', 'Permission not granted for ' + preview.name + '.');
+      throw new Error('Tool permission is not granted.');
+    }
+    if (preview.permission === 'read') {
+      addEvent(task, 'tool.started', preview.name);
+      return toolRegistry.invoke(name, input, {
+        taskId: task.id, permissions, approvals: [], signal: task.controller.signal
+      }).then(result => {
+        addEvent(task, 'tool.completed', preview.name);
+        return result;
+      });
+    }
+    const approval = {
+      id: randomUUID(),
+      tool: preview.name,
+      permission: preview.permission,
+      summary: preview.summary
+    };
+    task.pendingApproval = approval;
+    task.status = 'awaiting_approval';
+    addEvent(task, 'tool.approval_requested', preview.name);
+    return new Promise((resolve, reject) => {
+      const signal = task.controller.signal;
+      const cleanup = () => signal.removeEventListener('abort', onAbort);
+      const onAbort = () => {
+        cleanup();
+        task.pendingApproval = null;
+        task.approvalResolver = null;
+        reject(new Error('Task cancelled.'));
+      };
+      task.approvalResolver = approved => {
+        cleanup();
+        task.approvalResolver = null;
+        task.pendingApproval = null;
+        if (signal.aborted) return reject(new Error('Task cancelled.'));
+        if (!approved) {
+          addEvent(task, 'tool.approval_denied', preview.name);
+          return reject(new Error('Tool approval was denied.'));
+        }
+        task.status = 'running';
+        addEvent(task, 'tool.approved', preview.name);
+        resolve();
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+    }).then(() => {
+      if (task.controller.signal.aborted) throw new Error('Task cancelled.');
+      addEvent(task, 'tool.started', preview.name);
+      return toolRegistry.invoke(name, input, {
+        taskId: task.id, permissions, approvals: [preview.name], signal: task.controller.signal
+      });
+    }).then(result => {
+      addEvent(task, 'tool.completed', preview.name);
+      return result;
+    });
   }
 
   function pump() {
@@ -58,7 +132,11 @@ export function createAgentRuntime(options = {}) {
       active.add(task.id);
       addEvent(task, 'task.running');
       Promise.resolve()
-        .then(() => executor(task.prompt, { signal: task.controller.signal, taskId: task.id }))
+        .then(() => executor(task.prompt, {
+          signal: task.controller.signal,
+          taskId: task.id,
+          requestTool: (name, input) => requestTool(task, name, input)
+        }))
         .then(result => {
           if (task.status === 'cancelling' || task.controller.signal.aborted) {
             finish(task, 'cancelled');
@@ -114,6 +192,8 @@ export function createAgentRuntime(options = {}) {
       completedAt: null,
       result: null,
       error: null,
+      pendingApproval: null,
+      approvalResolver: null,
       events: [],
       controller: null
     };
@@ -133,13 +213,23 @@ export function createAgentRuntime(options = {}) {
     return [...tasks.values()].map(publicTask).reverse();
   }
 
+  function approveTool(id, approvalId, approved) {
+    const task = tasks.get(id);
+    if (!task || task.status !== 'awaiting_approval' || !task.pendingApproval ||
+        task.pendingApproval.id !== approvalId || typeof approved !== 'boolean' ||
+        typeof task.approvalResolver !== 'function') return null;
+    const resolver = task.approvalResolver;
+    resolver(approved);
+    return publicTask(task);
+  }
+
   function cancel(id) {
     const task = tasks.get(id);
     if (!task) return null;
     if (TERMINAL.has(task.status) || task.status === 'cancelling') return publicTask(task);
     if (task.status === 'queued') {
       finish(task, 'cancelled');
-    } else if (task.status === 'running') {
+    } else if (task.status === 'running' || task.status === 'awaiting_approval') {
       task.status = 'cancelling';
       addEvent(task, 'task.cancelling');
       task.controller?.abort();
@@ -153,5 +243,5 @@ export function createAgentRuntime(options = {}) {
     }
   }
 
-  return Object.freeze({ create, get, list, cancel, waitForIdle });
+  return Object.freeze({ create, get, list, cancel, approveTool, waitForIdle });
 }
