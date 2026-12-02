@@ -62,6 +62,10 @@ AFA Files now combines explicit browser-selected device files with authenticated
 
 AFA Forge now submits project-building tasks to the authenticated AFA Agent runtime. The owner supplies a folder name and project requirements, explicitly grants write permission, and reviews each directory creation and file write in the Agent approval panel. The model must support Ollama's structured tool-call protocol; unsupported models fail closed. Project creation uses only confined workspace tools, not a shell, arbitrary code execution or network access. The existing sandboxed HTML scratchpad remains available for quick prototypes.
 
+## AFA Engineering machining calculations (v1.6)
+
+The Engineering workspace now includes validated metric calculations for theoretical spindle speed, turning feed rate, milling feed rate, approximate ISO metric tap-drill size, and milling material-removal rate. The formulas are implemented in a separately tested module and are also cached by the PWA shell. These are calculation aids, not machine-specific cutting recommendations: confirm cutting speed, feeds, tooling, machine limits and thread drill sizes against the material/tool manufacturer and applicable standards.
+
 ## Deployment
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
