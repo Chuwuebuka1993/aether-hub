@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../gateway/worker.js', import.meta.url), 'utf8');
-const context = vm.createContext({ URL, Response, Request, Headers, JSON, Object, String, Number, Math, Date, fetch: async () => new Response('{}') });
+const context = vm.createContext({ URL, Response, Request, Headers, AbortSignal, JSON, Object, String, Number, Math, Date, fetch: async () => new Response('{}') });
 vm.runInContext(source.replace('export default', 'globalThis.worker ='), context);
 const worker = context.worker;
 assert.ok(worker && typeof worker.fetch === 'function', 'gateway exports a Worker fetch handler');
@@ -29,8 +29,8 @@ assert.equal(response.status, 503, 'unconfigured provider returns a safe unavail
 
 let upstream;
 response = await call('/v1/chat/completions', { provider: 'gemini', model: 'gemini-test', messages: [{ role: 'user', content: 'hi' }] }, {
-  GEMINI_API_KEY: 'test-key',
-  fetch: async (url, init) => { upstream = { url, init }; return new Response(JSON.stringify({ choices: [{ message: { content: 'hello' } }] }), { status: 200, headers: { 'content-type': 'application/json' } }); }
+  GEMINI_API_KEY: 'test-key', AFA_GEMINI_FREE_MODELS: 'gemini-test',
+  FETCH: async (url, init) => { upstream = { url, init }; return new Response(JSON.stringify({ choices: [{ message: { content: 'hello' } }] }), { status: 200, headers: { 'content-type': 'application/json' } }); }
 });
 assert.equal(response.status, 200);
 assert.match(upstream.url, /generativelanguage\.googleapis\.com/);
