@@ -6,6 +6,8 @@ import { createOllamaToolPlanner } from '../agent-runtime/ollama-planner.mjs';
 import { createToolRegistry } from '../tool-runtime/registry.mjs';
 import { createWorkspaceTools } from '../tool-runtime/workspace.mjs';
 import { createSqliteTaskStore } from '../agent-runtime/task-store.mjs';
+import { createSqliteMemoryStore } from '../agent-runtime/memory-store.mjs';
+import { createMemoryTools } from '../tool-runtime/memory.mjs';
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_MESSAGES = 24;
@@ -302,6 +304,10 @@ export function createRouterServer(options = {}) {
   const taskStore = options.taskStore || (options.env ? null : createSqliteTaskStore({
     filename: env.AFA_TASK_DB_PATH || './data/afa-tasks.sqlite'
   }));
+  const memoryStore = options.memoryStore || (options.env ? null : createSqliteMemoryStore({
+    filename: env.AFA_MEMORY_DB_PATH || './data/afa-memory.sqlite'
+  }));
+  if (memoryStore) for (const tool of createMemoryTools(memoryStore)) toolRegistry.register(tool);
   const agentPermissions = String(env.AFA_AGENT_TOOL_PERMISSIONS || 'read,write')
     .split(',').map(value => value.trim()).filter((value, index, all) =>
       ['read', 'write'].includes(value) && all.indexOf(value) === index);
@@ -521,7 +527,7 @@ export function createRouterServer(options = {}) {
       return json(response, status, { error: error.message }, corsHeaders);
     }
   });
-  server.on('close', () => agentRuntime.close());
+  server.on('close', () => { agentRuntime.close(); memoryStore?.close?.(); });
   return server;
 }
 
