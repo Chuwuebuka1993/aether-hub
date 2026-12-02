@@ -31,3 +31,4 @@ jobs:
           node tests/session-broker.mjs
           node tests/worker-api-proxy.mjs
           node tests/agent-runtime.mjs
+          node tests/agent-task-api.mjs
