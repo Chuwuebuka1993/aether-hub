@@ -7,7 +7,8 @@ Dependency-free Node.js 22 service for authenticated AFA model routing and bound
 - Ollama local adapter; Gemini and DeepSeek adapters remain potentially billable and require both server enablement and per-request approval on the direct chat API.
 - Free-first provider order, bounded messages/responses, provider timeout, cancellation signal and rate limiting.
 - Exact-origin CORS, owner-password scrypt login, opaque HttpOnly sessions, and authenticated same-origin task endpoints.
-- In-memory task queue with bounded concurrency, retention and cancellation.
+- Bounded task queue with configurable concurrency and retention, durable SQLite task records by default, safe restart recovery, and cancellation.
+- Principal-scoped task listing, inspection, cancellation and approval: the primary browser account and service bearer-token principal cannot read each other's tasks.
 - Task-scoped tool permissions, approval pause/resume, and optional confined workspace tools.
 - Bounded AFA orchestrator using native Ollama structured tool calls, schema-aware tool descriptions, strict call validation, sequential tool-result feedback, an aggregate 32,000-character context budget, and an 8,000-character per-result cap.
 - No third-party package dependency.
@@ -34,10 +35,12 @@ Provider settings:
 
 Agent settings:
 - `AFA_AGENT_CONCURRENCY`: 1–4, default 1.
-- `AFA_AGENT_MAX_TASKS`: 1–500, default 100.\n- `AFA_AGENT_APPROVAL_TIMEOUT_MS`: 10 ms–15 minutes, default 300000 ms (five minutes).
+- `AFA_AGENT_MAX_TASKS`: 1–500, default 100.
+- `AFA_AGENT_APPROVAL_TIMEOUT_MS`: 10 ms–15 minutes, default 300000 ms (five minutes).
 - `AFA_AGENT_TOOL_PERMISSIONS`: server maximum permission classes. Defaults to `read,write`; network and compute are not enabled by this default.
 - `AFA_AGENT_MAX_STEPS`: maximum planner turns per task, 1–12, default 6.
 - `AFA_AGENT_MAX_TOOL_CALLS`: maximum tool calls per task, 1–24, default 8.
+- `AFA_TASK_DB_PATH`: SQLite database path; defaults to `./data/afa-tasks.sqlite` when the service is started directly. Set to a protected persistent volume path for hosted deployments.
 - `AFA_WORKSPACE_ROOT`: optional existing directory that becomes the confined workspace root. If unset, no workspace tools are registered. The root and its parent directories must be protected by the service operator.
 
 Other settings:
@@ -67,7 +70,7 @@ The workspace tools register only when `AFA_WORKSPACE_ROOT` is configured. They 
 
 ## Current limitations
 
-The default agent executor now uses a local Ollama adapter with native structured function/tool calls. The AFA orchestrator validates each proposal against the registered tool catalogue, rejects unknown or malformed calls, applies step and call budgets, invokes tools only through the task-scoped permission/approval broker, and returns bounded tool results to Ollama for the next planning turn. The direct `/v1/chat` endpoint remains text-only. Agent tasks do not use Gemini or DeepSeek and do not silently fall back to paid providers. A local model without reliable native tool-call support fails closed. Task state and audit history are in memory only. Multi-user isolation, durable audit records, quotas, and production workspace hardening remain outstanding. No deployment is performed by this branch.
+The default agent executor uses a local Ollama adapter with native structured function/tool calls. The AFA orchestrator validates each proposal against the registered tool catalogue, rejects unknown or malformed calls, applies step/call/context budgets, invokes tools through the task-scoped permission/approval broker, and returns bounded tool results to Ollama. The direct `/v1/chat` endpoint remains text-only. Agent tasks do not use Gemini or DeepSeek and do not silently fall back to paid providers. A local model without reliable native tool-call support fails closed.\n\nThe direct Node service persists task records, results and bounded events in SQLite. `AFA_TASK_DB_PATH` selects the database file; the default is `./data/afa-tasks.sqlite`. The service creates a private directory (0700) and database file (0600). Queued tasks are restored on restart. Running, cancelling and approval-waiting tasks are marked interrupted and are not replayed, so write operations cannot run twice merely because the service restarted. Database corruption or an invalid record stops startup rather than silently discarding task data.\n\nTask API access is scoped to a principal: cookie sessions for the single configured owner account share `account:primary`, while bearer-token clients use `service:token`. These are separate namespaces, not a multi-user account system. The current authentication layer still supports one owner password; multi-account provisioning, durable browser sessions, workspace quotas, and stronger filesystem race resistance remain outstanding. No deployment is performed by this branch.
 
 ## Verification
 
