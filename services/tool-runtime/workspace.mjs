@@ -79,6 +79,48 @@ export async function createWorkspaceTools(options = {}) {
   const maxTotalBytes = Math.max(1, Math.min(1024 * 1024 * 1024, Number(options.maxTotalBytes) || DEFAULT_WORKSPACE_BYTES));
   const maxEntries = Math.max(1, Math.min(100_000, Math.floor(Number(options.maxEntries) || DEFAULT_WORKSPACE_ENTRIES)));
 
+  let writeTail = Promise.resolve();
+  async function writeWorkspaceFile({ path, content }) {
+        const newBytes = Buffer.byteLength(content, 'utf8');
+        if (newBytes > MAX_FILE_BYTES) throw new Error('Workspace file exceeds the per-file size limit.');
+        const target = await inspectPath(root, path, { allowMissingLeaf: true });
+        const existing = await lstat(target).catch(error => {
+          if (error.code === 'ENOENT') return null;
+          throw error;
+        });
+        if (existing && (!existing.isFile() || existing.isSymbolicLink() || existing.nlink > 1)) {
+          throw new Error('Workspace write target must be a singly-linked regular file.');
+        }
+        const usage = await measureUsage(root, maxEntries);
+        const previousBytes = existing?.size || 0;
+        if (usage.bytes - previousBytes + newBytes > maxTotalBytes) {
+          throw new Error('Workspace total byte quota exceeded.');
+        }
+        if (!existing && usage.entries >= maxEntries) throw new Error('Workspace entry quota exceeded.');
+
+        const parent = await realpath(dirname(target));
+        const rel = relative(root, parent);
+        if (rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) {
+          throw new Error('Workspace parent escapes the workspace.');
+        }
+        const temp = join(parent, '.afa-write-' + randomUUID() + '.tmp');
+        let handle;
+        try {
+          handle = await open(temp,
+            fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL | (fsConstants.O_NOFOLLOW || 0),
+            0o600);
+          await handle.writeFile(content, { encoding: 'utf8' });
+          await handle.sync();
+          await handle.close();
+          handle = null;
+          await rename(temp, target);
+        } finally {
+          if (handle) await handle.close().catch(() => {});
+          await unlink(temp).catch(() => {});
+        }
+        return { path, bytes: newBytes };
+  }
+
   return [
     {
       name: 'workspace.list',
@@ -127,45 +169,10 @@ export async function createWorkspaceTools(options = {}) {
         additionalProperties: false
       },
       approvalSummary: ({ path, content }) => 'Write workspace file: ' + path + ' (' + Buffer.byteLength(content, 'utf8') + ' bytes)',
-      handler: async ({ path, content }) => {
-        const newBytes = Buffer.byteLength(content, 'utf8');
-        if (newBytes > MAX_FILE_BYTES) throw new Error('Workspace file exceeds the per-file size limit.');
-        const target = await inspectPath(root, path, { allowMissingLeaf: true });
-        const existing = await lstat(target).catch(error => {
-          if (error.code === 'ENOENT') return null;
-          throw error;
-        });
-        if (existing && (!existing.isFile() || existing.isSymbolicLink() || existing.nlink > 1)) {
-          throw new Error('Workspace write target must be a singly-linked regular file.');
-        }
-        const usage = await measureUsage(root, maxEntries);
-        const previousBytes = existing?.size || 0;
-        if (usage.bytes - previousBytes + newBytes > maxTotalBytes) {
-          throw new Error('Workspace total byte quota exceeded.');
-        }
-        if (!existing && usage.entries >= maxEntries) throw new Error('Workspace entry quota exceeded.');
-
-        const parent = await realpath(dirname(target));
-        const rel = relative(root, parent);
-        if (rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) {
-          throw new Error('Workspace parent escapes the workspace.');
-        }
-        const temp = join(parent, '.afa-write-' + randomUUID() + '.tmp');
-        let handle;
-        try {
-          handle = await open(temp,
-            fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL | (fsConstants.O_NOFOLLOW || 0),
-            0o600);
-          await handle.writeFile(content, { encoding: 'utf8' });
-          await handle.sync();
-          await handle.close();
-          handle = null;
-          await rename(temp, target);
-        } finally {
-          if (handle) await handle.close().catch(() => {});
-          await unlink(temp).catch(() => {});
-        }
-        return { path, bytes: newBytes };
+      handler: async input => {
+        const operation = writeTail.then(() => writeWorkspaceFile(input));
+        writeTail = operation.catch(() => {});
+        return operation;
       }
     }
   ];
