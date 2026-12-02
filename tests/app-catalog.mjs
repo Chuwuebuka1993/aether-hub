@@ -25,6 +25,7 @@ assert.equal(byId.ai.target, 'ai', 'AFA AI opens its authenticated chat workspac
 assert.equal(byId.ai.status, 'integrated', 'AFA AI exposes the authenticated model-router workspace');
 assert.equal(byId.research.target, 'research', 'AFA Research reuses the existing local research desk');
 assert.equal(byId.forge.target, 'studio', 'AFA Forge reuses the existing sandboxed scratchpad');
+assert.equal(byId.forge.status, 'integrated', 'AFA Forge includes approval-gated Agent project creation');
 assert.equal(byId.files.target, 'files', 'AFA Files reuses the local file picker');
 assert.equal(byId.files.status, 'integrated', 'AFA Files includes the authenticated private workspace browser');
 assert.equal(byId.models.status, 'policy-only', 'model routing remains honestly marked policy-only');
