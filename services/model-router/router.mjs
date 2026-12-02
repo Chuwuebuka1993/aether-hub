@@ -291,6 +291,7 @@ export function createRouterServer(options = {}) {
   const sessions = new Map();
   const rateState = new Map();
   const loginState = new Map();
+  const taskCreateState = new Map();
   const cookieName = 'afa_session';
   const agentRuntime = createAgentRuntime({
     concurrency: Number(env.AFA_AGENT_CONCURRENCY) || 1,
@@ -395,6 +396,12 @@ export function createRouterServer(options = {}) {
         return json(response, 200, { tasks: agentRuntime.list() }, corsHeaders);
       }
       if (request.method === 'POST' && !taskPath[1]) {
+        const now = Date.now();
+        const ip = request.headers['cf-connecting-ip'] || request.socket.remoteAddress || 'unknown';
+        const recent = (taskCreateState.get(ip) || []).filter(time => now - time < RATE_WINDOW_MS);
+        if (recent.length >= 10) return json(response, 429, { error: 'Task creation rate limit exceeded.' }, corsHeaders);
+        recent.push(now);
+        taskCreateState.set(ip, recent);
         try {
           const body = await readRequestBody(request);
           const task = agentRuntime.create(body);
