@@ -62,6 +62,9 @@ assert.match(html, /v1\/workspace\/list/, 'AFA Terminal lists files through the 
 assert.match(html, /v1\/workspace\/read/, 'AFA Terminal reads text through the authenticated workspace API');
 assert.match(html, /unknown command|Unsupported command/i, 'AFA Terminal rejects commands outside its allowlist');
 assert.match(html, /workspacePath/, 'AFA Files exposes the private workspace browser');
+assert.match(html, /MAX_LOCAL_TEXT_PREVIEW_BYTES/, 'AFA Files declares a strict local text preview size limit');
+assert.match(html, /async function previewFile/, 'AFA Files reads small local text files asynchronously');
+assert.match(html, /await f\.text\(\)/, 'AFA Files previews text content without HTML interpretation');
 assert.match(html, /v1\/workspace\/list/, 'AFA Files lists authenticated workspace entries');
 assert.match(html, /v1\/workspace\/read/, 'AFA Files reads workspace files through the authenticated API');
 assert.match(html, /workspaceDownload/, 'AFA Files can download an authenticated workspace text file');
