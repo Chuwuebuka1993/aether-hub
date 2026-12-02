@@ -6,6 +6,7 @@ This Worker is the server-side adapter for AFA HUB. It keeps provider API keys o
 
 | Provider ID | Adapter | Billing classification |
 |---|---|---|
+| `cloudflare-ai` | Cloudflare Workers AI binding (`env.AI.run`) | Free daily allocation; model allowlist required |
 | `gemini` | Gemini OpenAI-compatible endpoint | Free-tier only when the model is explicitly allowlisted |
 | `openrouter` | OpenRouter chat completions | Free-only: `openrouter/free` or model IDs ending in `:free` |
 | `deepseek` | DeepSeek chat completions | Paid; per-task approval required |
@@ -29,6 +30,7 @@ Set these as encrypted Cloudflare Worker secrets (never as browser settings or c
 Set these non-secret Worker variables:
 
 - `AFA_APP_ORIGIN`: exact HTTPS origin serving the AFA HUB app (no path or trailing slash).
+- `AFA_CLOUDFLARE_FREE_MODELS`: comma-separated Cloudflare Workers AI model IDs verified for the free daily allocation. Attach an AI binding named `AI` to the Worker. Cloudflare documents 10,000 free Neurons/day; some frontier models require paid billing.
 - `AFA_GEMINI_FREE_MODELS`: comma-separated model IDs verified as eligible for the free tier on the specific Google AI Studio project.
 - `AFA_PAID_ENABLED`: leave unset or `false` until the AFA wallet, budget ledger, and cost controls are implemented and tested. Paid calls additionally require the UI's per-task approval flag.
 
@@ -40,7 +42,7 @@ Never use a browser-visible provider API key. The UI stores only the gateway URL
 - `GET /v1/providers`: authenticated provider configuration status.
 - `POST /v1/chat/completions`: authenticated chat request. Body: `{provider, model, messages, paidApproved, max_tokens}`.
 
-The Worker rejects arbitrary URLs, oversized requests, unallowlisted Gemini free-tier models, non-free OpenRouter model IDs, and paid requests unless both the Worker setting and per-task approval are present. It does not stream responses. Client-side failover only retries network errors, 408, 425, 429 and 5xx; authentication and malformed-request errors stop immediately.
+The Worker rejects arbitrary URLs, oversized requests, unallowlisted Cloudflare AI and Gemini free-tier models, non-free OpenRouter model IDs, and paid requests unless both the Worker setting and per-task approval are present. It does not stream responses. Client-side failover only retries network errors, 408, 425, 429 and 5xx; authentication and malformed-request errors stop immediately.
 
 ## Deployment
 
