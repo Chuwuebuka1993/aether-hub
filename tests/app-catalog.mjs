@@ -39,6 +39,7 @@ assert.equal(byId.terminal.status, 'integrated', 'AFA Terminal exposes a bounded
 assert.match(byId.terminal.description, /read-only workspace terminal/i, 'terminal capability boundary is explicit');
 assert.equal(byId.agent.status, 'integrated', 'AFA Agent exposes its authenticated task runtime');
 assert.equal(byId.agent.target, 'agent', 'AFA Agent opens the integrated task workspace');
+assert.match(byId.agent.description, /persistent.*audit/i, 'AFA Agent advertises its durable tool audit history');
 assert.equal(byId.memory.target, 'notes', 'AFA Memory uses the existing device-local notes store');
 assert.equal(byId.memory.status, 'integrated', 'AFA Memory includes explicit opt-in private server sync');
 assert.match(html, /syncMemory/, 'AFA Memory requires an explicit sync action');
