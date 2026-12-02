@@ -1,7 +1,7 @@
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const file = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\\/+/, '');
+    const file = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, '');
     const types = {
       'index.html': 'text/html; charset=utf-8',
       'sw.js': 'application/javascript; charset=utf-8',
