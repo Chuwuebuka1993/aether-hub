@@ -156,6 +156,45 @@ export async function createWorkspaceTools(options = {}) {
       }
     },
     {
+      name: 'workspace.mkdir',
+      description: 'Create a private directory inside the AFA workspace; explicit write approval is required.',
+      permission: 'write',
+      schema: { type: 'object', properties: { path: { type: 'string', minLength: 1, maxLength: 512 } }, required: ['path'], additionalProperties: false },
+      approvalSummary: ({ path }) => 'Create workspace directory: ' + path,
+      handler: async ({ path }) => {
+        const target = await inspectPath(root, path, { allowMissingLeaf: true });
+        const existing = await lstat(target).catch(error => {
+          if (error.code === 'ENOENT') return null;
+          throw error;
+        });
+        if (existing) {
+          if (!existing.isDirectory() || existing.isSymbolicLink()) {
+            throw new Error('Workspace directory target is not a real directory.');
+          }
+          return { path, created: false };
+        }
+        const parent = await realpath(dirname(target));
+        const rel = relative(root, parent);
+        if (rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) {
+          throw new Error('Workspace parent escapes the workspace.');
+        }
+        try {
+          await mkdir(target, { mode: 0o700 });
+        } catch (error) {
+          if (error.code !== 'EEXIST') throw error;
+          const raced = await lstat(target);
+          if (!raced.isDirectory() || raced.isSymbolicLink()) throw error;
+          return { path, created: false };
+        }
+        const created = await lstat(target);
+        if (!created.isDirectory() || created.isSymbolicLink()) {
+          throw new Error('Workspace directory creation did not produce a real directory.');
+        }
+        await chmod(target, 0o700);
+        return { path, created: true };
+      }
+    },
+    {
       name: 'workspace.write',
       description: 'Write a bounded UTF-8 text file inside the private AFA workspace; explicit approval is required.',
       permission: 'write',
