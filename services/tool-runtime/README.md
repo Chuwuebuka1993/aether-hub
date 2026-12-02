@@ -24,7 +24,7 @@ Paths must be relative and cannot contain traversal segments, absolute paths, ba
 
 ## Scholarly research tool
 
-`createResearchTools()` exposes `research.crossref.search` only when the server operator explicitly enables the `network` permission class. It calls the fixed HTTPS Crossref works endpoint, rejects redirects, uses a bounded timeout, caps response size at 1 MiB, returns at most 10 sanitized metadata records and truncates abstracts. It does not accept arbitrary URLs, follow user-supplied hosts, crawl websites or submit data. Each invocation requires both a per-task network grant and an explicit approval.
+`createResearchTools()` exposes `research.crossref.search` and `research.arxiv.search` only when the server operator explicitly enables the `network` permission class. They call fixed HTTPS scholarly endpoints, reject redirects, use a bounded timeout, cap response size at 1 MiB, return at most 10 sanitized records and truncate abstracts/summaries. The arXiv adapter constrains query syntax and parses a bounded Atom feed without external entities. Neither tool accepts arbitrary URLs, follows user-supplied hosts, crawls websites or submits data. Each invocation requires both a per-task network grant and an explicit approval.
 
 ## Agent integration
 
