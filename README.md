@@ -70,6 +70,10 @@ The Engineering workspace now includes validated metric calculations for theoret
 
 AFA Terminal now provides a bounded read-only command interface over the authenticated private workspace: `help`, `pwd`, `ls`, `cd`, `cat` and `clear`. It uses only the workspace list/read APIs, bounds displayed output, and rejects unsupported commands. It is not a POSIX shell, does not launch processes, and cannot execute scripts. Directory creation and file modification remain approval-gated AFA Agent operations.
 
+## AFA Files read-only export
+
+AFA Files can now download the text file currently opened from the authenticated private workspace. The content is fetched through the bounded read-only API and exported as a text download; the browser never receives a workspace write endpoint. To change files, use AFA Agent and approve each write separately.
+
 ## AFA Terminal path safety
 
 The Terminal command console uses a separately tested relative-path resolver before calling the authenticated workspace list/read endpoints. It rejects absolute paths, backslashes, control characters (including NUL), overlong paths and traversal above the workspace root. Navigation remains confined to the configured workspace; this is not a system shell.
