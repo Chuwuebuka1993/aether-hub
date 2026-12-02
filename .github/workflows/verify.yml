@@ -39,6 +39,7 @@ jobs:
           node tests/agent-task-api.mjs
           node tests/agent-task-ownership-api.mjs
           node tests/tool-runtime.mjs
+          node tests/workspace-files-api.mjs
           node tests/workspace-hardening.mjs
           node tests/local-gateway.mjs
           node tests/local-gateway-router-e2e.mjs
