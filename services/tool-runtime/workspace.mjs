@@ -46,6 +46,8 @@ export async function createWorkspaceTools(options = {}) {
       description: 'List names of files and directories inside the AFA workspace.',
       permission: 'read',
       schema: { type: 'object', properties: { path: { type: 'string', maxLength: 512 } }, required: [], additionalProperties: false },
+      approvalSummary: ({ path }) => 'List workspace directory: ' + (path || '/'),
+      approvalSummary: ({ path }) => 'Read workspace file: ' + path,
       handler: async ({ path }) => {
         const target = await inspectPath(root, path, { allowRoot: true });
         const stat = await lstat(target);
@@ -84,6 +86,7 @@ export async function createWorkspaceTools(options = {}) {
         required: ['path', 'content'],
         additionalProperties: false
       },
+      approvalSummary: ({ path, content }) => 'Write workspace file: ' + path + ' (' + Buffer.byteLength(content, 'utf8') + ' bytes)',
       handler: async ({ path, content }) => {
         if (Buffer.byteLength(content, 'utf8') > MAX_FILE_BYTES) throw new Error('Workspace file exceeds the size limit.');
         const target = await inspectPath(root, path, { allowMissingLeaf: true });
