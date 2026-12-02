@@ -91,4 +91,24 @@ const tools = [{ name: 'workspace.read', description: 'Read a text file.', permi
   assert.equal(result.content, 'received bounded result');
 }
 
+
+{
+  let step = 0;
+  const execute = createAgentOrchestrator({
+    tools, maxSteps: 4,
+    plan: async () => {
+      step++;
+      if (step === 1) return { type: 'tool_calls', toolCalls: [{ id: 'reused', name: 'workspace.read', arguments: { path: 'a' } }] };
+      if (step === 2) return { type: 'tool_calls', toolCalls: [{ id: 'reused', name: 'workspace.read', arguments: { path: 'b' } }] };
+      return { type: 'final', content: 'unexpected' };
+    }
+  });
+  let calls = 0;
+  await assert.rejects(execute('reused ID', {
+    signal: new AbortController().signal,
+    requestTool: async () => { calls++; return 'ok'; }
+  }), /reused/i);
+  assert.equal(calls, 1, 'a repeated call ID is rejected before its second execution');
+}
+
 console.log('AFA intelligence orchestrator protocol tests passed');
