@@ -31,6 +31,14 @@ assert.equal(byId.terminal.status, 'not-connected', 'terminal execution is not a
 assert.equal(byId.agent.status, 'not-connected', 'agent execution is not advertised before a runtime exists');
 assert.equal(byId.memory.target, 'notes', 'AFA Memory uses the existing device-local notes store');
 
+assert.match(html, /\['ai','AFA AI'/, 'AFA AI is available from the desktop launcher');
+assert.match(html, /\['agent','AFA Agent'/, 'AFA Agent is available from the desktop launcher');
+assert.match(html, /\['terminal','AFA Terminal'/, 'AFA Terminal is available from the desktop launcher');
+assert.match(html, /\['browser','AFA Browser'/, 'AFA Browser is available from the desktop launcher');
+assert.match(html, /\['settings','AFA Settings'/, 'AFA Settings is available from the desktop launcher');
+assert.match(html, /if\(id==='agent'\)/, 'unconnected agent workspace explains its disabled execution boundary');
+assert.match(html, /if\(id==='terminal'\)/, 'terminal workspace does not execute commands in the browser');
+assert.match(html, /if\(id==='settings'\)/, 'local-first settings explain storage and network boundaries');
 assert.match(source, /hubAppDetail/, 'the Control Center explains selected workspace readiness');
 assert.match(source, /data-hub-app/, 'workspace cards are actionable');
 assert.match(html, /AFA HUB OS/, 'the existing AFA desktop shell remains the host');
