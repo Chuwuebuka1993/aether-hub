@@ -132,4 +132,11 @@ const ctx = { waitUntil() {} };
   assert.equal(forbidden.status, 404);
 }
 
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/audit?limit=20', {
+    headers: { origin: 'https://hub.example', cookie: 'afa_session=owner' }
+  }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(response.status, 200, 'owner audit read route is allowlisted');
+  assert.equal(captured.url, 'https://router.internal.example/v1/audit?limit=20');
+}
 console.log('AFA same-origin API proxy tests passed');
