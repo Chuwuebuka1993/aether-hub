@@ -9,6 +9,7 @@ const client = context.AFAProviderClient;
 assert.ok(client, 'provider client exports a public API');
 
 assert.equal(client.isRetryableStatus(429), true, 'quota and rate limits trigger free-provider failover');
+assert.equal(client.isRetryableStatus(0), true, 'network and CORS failures trigger failover');
 assert.equal(client.isRetryableStatus(503), true, 'temporary provider failures trigger failover');
 assert.equal(client.isRetryableStatus(401), false, 'authentication failures do not silently fail over');
 assert.equal(client.isRetryableStatus(403), false, 'permission failures do not silently fail over');
