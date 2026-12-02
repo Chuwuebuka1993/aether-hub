@@ -1,4 +1,5 @@
 name: AFA HUB OS verification
+# Includes privacy, persistence, audit, workspace and integration security suites.
 
 on:
   push:
