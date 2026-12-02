@@ -89,7 +89,7 @@ import { createWorkspaceTools } from '../services/tool-runtime/workspace.mjs';
     await assert.rejects(registry.invoke(write.name, { path: 'docs/oversized.txt', content: '😀'.repeat(262145) }, {
       permissions: ['write'], approvals: [write.name]
     }), /execution failed/i, 'UTF-8 byte size is bounded even when character count is below the limit');
-    assert.deepEqual(await registry.invoke(list.name, { path: 'docs' }, { permissions: ['read'] }), [{ name: 'new.txt', type: 'file' }, { name: 'note.txt', type: 'file' }]);
+    assert.deepEqual(await registry.invoke(list.name, { path: 'docs' }, { permissions: ['read'] }), [{ name: 'generated', type: 'directory' }, { name: 'new.txt', type: 'file' }, { name: 'note.txt', type: 'file' }]);
     await assert.rejects(registry.invoke(read.name, { path: '../outside/secret.txt' }, { permissions: ['read'] }), /execution failed/i);
     await import('node:fs/promises').then(fs => fs.writeFile(join(outside, 'secret.txt'), 'secret'));
     await symlink(outside, join(root, 'escape'));
