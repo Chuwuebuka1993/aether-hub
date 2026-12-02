@@ -132,7 +132,7 @@ export function createAgentRuntime(options = {}) {
     if (preview.permission === 'read') {
       addEvent(task, 'tool.started', preview.name);
       return toolRegistry.invoke(name, input, {
-        taskId: task.id, permissions: task.permissions, approvals: [], signal: task.controller.signal
+        taskId: task.id, ownerId: task.ownerId, permissions: task.permissions, approvals: [], signal: task.controller.signal
       }).then(result => {
         addEvent(task, 'tool.completed', preview.name);
         return result;
@@ -189,7 +189,7 @@ export function createAgentRuntime(options = {}) {
       if (task.controller.signal.aborted) throw new Error('Task cancelled.');
       addEvent(task, 'tool.started', preview.name);
       return toolRegistry.invoke(name, input, {
-        taskId: task.id, permissions: task.permissions, approvals: [preview.name], signal: task.controller.signal
+        taskId: task.id, ownerId: task.ownerId, permissions: task.permissions, approvals: [preview.name], signal: task.controller.signal
       });
     }).then(result => {
       addEvent(task, 'tool.completed', preview.name);
@@ -211,6 +211,7 @@ export function createAgentRuntime(options = {}) {
         .then(() => executor(task.prompt, {
           signal: task.controller.signal,
           taskId: task.id,
+          ownerId: task.ownerId,
           requestTool: (name, input) => requestTool(task, name, input),
           recordAgentEvent: (type, detail) => {
             if (typeof type !== 'string' || !/^[a-z][a-z0-9._-]{0,40}$/.test(type)) return;
