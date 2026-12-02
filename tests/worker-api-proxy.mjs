@@ -68,4 +68,19 @@ const ctx = { waitUntil() {} };
   }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
   assert.equal(response.status, 404, 'invalid task identifiers are not proxied');
 }
+
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/tasks/123e4567-e89b-12d3-a456-426614174000/approvals/123e4567-e89b-12d3-a456-426614174001', {
+    method: 'POST', headers: { origin: 'https://hub.example', 'content-type': 'application/json' }, body: JSON.stringify({ approved: true })
+  }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(response.status, 200, 'task approval routes are proxied through the explicit allowlist');
+  assert.equal(captured.url, 'https://router.internal.example/v1/tasks/123e4567-e89b-12d3-a456-426614174000/approvals/123e4567-e89b-12d3-a456-426614174001');
+}
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/tasks/123e4567-e89b-12d3-a456-426614174000/approvals/not-an-id', {
+    method: 'POST', headers: { origin: 'https://hub.example', 'content-type': 'application/json' }, body: JSON.stringify({ approved: true })
+  }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(response.status, 404, 'malformed approval identifiers are not proxied');
+}
+
 console.log('AFA same-origin API proxy tests passed');
