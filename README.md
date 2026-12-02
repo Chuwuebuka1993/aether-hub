@@ -58,6 +58,10 @@ The local gateway is not a public reverse proxy. Its executable entry point bind
 
 AFA Files now combines explicit browser-selected device files with authenticated read-only browsing of the operator-configured private workspace. The API exposes only directory listing and bounded UTF-8 text reads. Paths are validated by the same confined workspace tools used by the Agent; symlinks and traversal are rejected. There is no direct Files write endpoint. File modifications must be requested through AFA Agent, where write permission and a separate per-action approval are required. The Cloudflare Worker and local gateway both allowlist only the two read routes.
 
+## AFA Forge project scaffolding (v1.5)
+
+AFA Forge now submits project-building tasks to the authenticated AFA Agent runtime. The owner supplies a folder name and project requirements, explicitly grants write permission, and reviews each directory creation and file write in the Agent approval panel. The model must support Ollama's structured tool-call protocol; unsupported models fail closed. Project creation uses only confined workspace tools, not a shell, arbitrary code execution or network access. The existing sandboxed HTML scratchpad remains available for quick prototypes.
+
 ## Deployment
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
