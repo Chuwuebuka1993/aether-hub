@@ -34,6 +34,8 @@ function allowedApiRoute(method, pathname) {
     'POST /v1/session/login',
     'POST /v1/session/logout',
     'GET /v1/providers/health',
+    'GET /v1/workspace/list',
+    'GET /v1/workspace/read',
     'POST /v1/chat',
     'GET /v1/tasks',
     'POST /v1/tasks'
