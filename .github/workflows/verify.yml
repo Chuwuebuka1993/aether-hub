@@ -29,3 +29,4 @@ jobs:
           node tests/app-catalog.mjs
           node tests/model-router.mjs
           node tests/session-broker.mjs
+          node tests/worker-api-proxy.mjs
