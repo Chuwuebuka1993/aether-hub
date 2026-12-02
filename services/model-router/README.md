@@ -9,7 +9,7 @@ Dependency-free Node.js 22 service for authenticated AFA model routing and bound
 - Exact-origin CORS, owner-password scrypt login, opaque HttpOnly sessions, and authenticated same-origin task endpoints.
 - In-memory task queue with bounded concurrency, retention and cancellation.
 - Task-scoped tool permissions, approval pause/resume, and optional confined workspace tools.
-- Bounded AFA orchestrator using native Ollama structured tool calls, schema-aware tool descriptions, strict call validation, and sequential tool-result feedback.
+- Bounded AFA orchestrator using native Ollama structured tool calls, schema-aware tool descriptions, strict call validation, sequential tool-result feedback, an aggregate 32,000-character context budget, and an 8,000-character per-result cap.
 - No third-party package dependency.
 
 ## Cost boundary
