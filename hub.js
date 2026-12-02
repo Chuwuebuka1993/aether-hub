@@ -8,8 +8,8 @@
     { id: 'openai-compatible', name: 'OpenAI-compatible APIs', tier: 'paid', detail: 'Optional paid provider class; credentials belong in a future secure backend, never this browser UI.' }
   ];
   const APP_CATALOG = [
-    { id: 'ai', name: 'AFA AI', group: 'Intelligence', status: 'connected', description: 'Authenticated same-origin model router with local Ollama and optional approval-gated remote providers.', target: 'ai' },
-    { id: 'agent', name: 'AFA Agent', group: 'Intelligence', status: 'connected', description: 'Authenticated task workspace with structured local Ollama tool planning, permission grants, explicit write approvals and durable task recovery.', target: 'agent' },
+    { id: 'ai', name: 'AFA AI', group: 'Intelligence', status: 'integrated', description: 'Authenticated same-origin model router with local Ollama and optional approval-gated remote providers.', target: 'ai' },
+    { id: 'agent', name: 'AFA Agent', group: 'Intelligence', status: 'integrated', description: 'Authenticated task workspace with structured local Ollama tool planning, permission grants, explicit write approvals and durable task recovery.', target: 'agent' },
     { id: 'research', name: 'AFA Research', group: 'Research', status: 'local-and-external', description: 'Use the local research desk and open public research sources in the external browser.', target: 'research' },
     { id: 'forge', name: 'AFA Forge', group: 'Development', status: 'local-sandbox', description: 'Draft HTML and preview it in the existing sandboxed scratchpad.', target: 'studio' },
     { id: 'terminal', name: 'AFA Terminal', group: 'Execution', status: 'not-connected', description: 'No shell or remote command execution is enabled. A future terminal requires an authenticated sandbox.' },
