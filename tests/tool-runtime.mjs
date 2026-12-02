@@ -88,4 +88,16 @@ import { createWorkspaceTools } from '../services/tool-runtime/workspace.mjs';
   }
 }
 
+
+{
+  const registry = createToolRegistry();
+  registry.register({
+    name: 'read.note', description: 'Read a note.', permission: 'read',
+    schema: { type: 'object', properties: {}, required: [], additionalProperties: false },
+    handler: async () => 'ok'
+  });
+  await registry.invoke('read.note', {}, { permissions: ['read'], taskId: 'task-audit-42' });
+  assert.equal(registry.audit()[0].taskId, 'task-audit-42', 'audit events are attributable to their task');
+}
+
 console.log('AFA tool registry and workspace security tests passed');
