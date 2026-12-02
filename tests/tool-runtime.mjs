@@ -20,8 +20,9 @@ import { createWorkspaceTools } from '../services/tool-runtime/workspace.mjs';
   await assert.rejects(registry.invoke('echo', { text: 'hello' }, {}), /permission/i);
   await assert.rejects(registry.invoke('echo', { text: 'x'.repeat(21) }, { permissions: ['read'] }), /schema|input/i);
   await assert.rejects(registry.invoke('echo', { text: 'hello', extra: true }, { permissions: ['read'] }), /schema|input/i);
-  assert.equal(audit.length, 3, 'audit history is bounded');
-  assert.equal(audit[1].outcome, 'denied');
+  assert.equal(registry.audit().length, 3, 'audit history is bounded');
+  assert.equal(registry.audit()[1].outcome, 'denied');
+  assert.equal(audit.length, 4, 'audit observer receives each event without changing the bounded internal history');
 }
 
 {
