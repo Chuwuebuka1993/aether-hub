@@ -17,6 +17,7 @@ function publicTask(task) {
     result: task.result,
     error: task.error,
     pendingApproval: task.pendingApproval ? { ...task.pendingApproval } : null,
+    permissions: [...task.permissions],
     events: task.events.map(event => ({ ...event }))
   };
 }
@@ -33,8 +34,8 @@ export function createAgentRuntime(options = {}) {
   if (toolRegistry && (typeof toolRegistry.preview !== 'function' || typeof toolRegistry.invoke !== 'function')) {
     throw new TypeError('Agent tool registry must provide preview and invoke methods.');
   }
-  const permissions = [...new Set(Array.isArray(options.permissions) ? options.permissions : ['read'])];
-  if (permissions.some(permission => !TOOL_PERMISSIONS.has(permission))) {
+  const allowedPermissions = [...new Set(Array.isArray(options.permissions) ? options.permissions : ['read'])];
+  if (allowedPermissions.some(permission => !TOOL_PERMISSIONS.has(permission))) {
     throw new TypeError('Agent tool permissions contain an unsupported permission.');
   }
   const concurrency = Math.floor(Math.max(1, Math.min(4, Number(options.concurrency) || 1)));
@@ -64,14 +65,14 @@ export function createAgentRuntime(options = {}) {
     if (task.status !== 'running' || task.controller?.signal.aborted) throw new Error('Task cannot invoke tools in its current state.');
     if (task.pendingApproval) throw new Error('A tool approval is already pending for this task.');
     const preview = toolRegistry.preview(name, input);
-    if (!permissions.includes(preview.permission)) {
+    if (!task.permissions.includes(preview.permission)) {
       addEvent(task, 'tool.denied', 'Permission not granted for ' + preview.name + '.');
       throw new Error('Tool permission is not granted.');
     }
     if (preview.permission === 'read') {
       addEvent(task, 'tool.started', preview.name);
       return toolRegistry.invoke(name, input, {
-        taskId: task.id, permissions, approvals: [], signal: task.controller.signal
+        taskId: task.id, permissions: task.permissions, approvals: [], signal: task.controller.signal
       }).then(result => {
         addEvent(task, 'tool.completed', preview.name);
         return result;
@@ -113,7 +114,7 @@ export function createAgentRuntime(options = {}) {
       if (task.controller.signal.aborted) throw new Error('Task cancelled.');
       addEvent(task, 'tool.started', preview.name);
       return toolRegistry.invoke(name, input, {
-        taskId: task.id, permissions, approvals: [preview.name], signal: task.controller.signal
+        taskId: task.id, permissions: task.permissions, approvals: [preview.name], signal: task.controller.signal
       });
     }).then(result => {
       addEvent(task, 'tool.completed', preview.name);
@@ -175,8 +176,14 @@ export function createAgentRuntime(options = {}) {
     if (typeof input.prompt !== 'string' || !input.prompt.trim() || input.prompt.trim().length > MAX_PROMPT_CHARS) {
       throw new Error('A task prompt is required and must be no longer than 12000 characters.');
     }
-    if (Object.hasOwn(input, 'paidApproval') || Object.keys(input).some(key => key !== 'prompt')) {
-      throw new Error('Only a prompt is accepted by the agent task API.');
+    if (Object.hasOwn(input, 'paidApproval') || Object.keys(input).some(key => !['prompt', 'permissions'].includes(key))) {
+      throw new Error('Only a prompt and task permission grants are accepted by the agent task API.');
+    }
+    const taskPermissions = input.permissions === undefined ? ['read'] : input.permissions;
+    if (!Array.isArray(taskPermissions) || taskPermissions.length > 4 ||
+        taskPermissions.some(permission => !allowedPermissions.includes(permission)) ||
+        new Set(taskPermissions).size !== taskPermissions.length) {
+      throw new Error('Requested task permissions are invalid or not enabled by server policy.');
     }
     while (tasks.size >= maxTasks) {
       const oldestTerminal = [...tasks.values()].find(task => TERMINAL.has(task.status));
@@ -193,6 +200,7 @@ export function createAgentRuntime(options = {}) {
       result: null,
       error: null,
       pendingApproval: null,
+      permissions: [...taskPermissions],
       approvalResolver: null,
       events: [],
       controller: null
