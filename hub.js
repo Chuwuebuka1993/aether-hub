@@ -13,7 +13,7 @@
     { id: 'research', name: 'AFA Research', group: 'Research', status: 'local-and-external', description: 'Use the local research desk and open public research sources in the external browser.', target: 'research' },
     { id: 'forge', name: 'AFA Forge', group: 'Development', status: 'local-sandbox', description: 'Draft HTML and preview it in the existing sandboxed scratchpad.', target: 'studio' },
     { id: 'terminal', name: 'AFA Terminal', group: 'Execution', status: 'not-connected', description: 'No shell or remote command execution is enabled. A future terminal requires an authenticated sandbox.' },
-    { id: 'files', name: 'AFA Files', group: 'Local tools', status: 'device-local', description: 'Open only files and folders explicitly selected through the browser file picker.', target: 'files' },
+    { id: 'files', name: 'AFA Files', group: 'Local tools', status: 'integrated', description: 'Open explicitly selected device files and browse or read the authenticated private AFA workspace. Workspace writes require AFA Agent approval.', target: 'files' },
     { id: 'models', name: 'AFA Models', group: 'Intelligence', status: 'policy-only', description: 'Configure Ollama, Gemini and DeepSeek preference. No model requests are sent in this release.', target: 'models' },
     { id: 'cloud', name: 'AFA Cloud', group: 'Infrastructure', status: 'launchers-only', description: 'Open Colab and Kaggle launch pages. No VM, GPU or paid compute is provisioned.', target: 'compute' },
     { id: 'engineering', name: 'AFA Engineering', group: 'Engineering', status: 'implemented-local', description: 'Run the existing tensile-test workflow and safe engineering calculations.', target: 'engineering' },
