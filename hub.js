@@ -8,7 +8,7 @@
     { id: 'openai-compatible', name: 'OpenAI-compatible APIs', tier: 'paid', detail: 'Optional paid provider class; credentials belong in a future secure backend, never this browser UI.' }
   ];
   const APP_CATALOG = [
-    { id: 'ai', name: 'AFA AI', group: 'Intelligence', status: 'connected', description: 'Authenticated same-origin model router with local Ollama and optional approval-gated remote providers.', target: 'models' },
+    { id: 'ai', name: 'AFA AI', group: 'Intelligence', status: 'connected', description: 'Authenticated same-origin model router with local Ollama and optional approval-gated remote providers.', target: 'ai' },
     { id: 'agent', name: 'AFA Agent', group: 'Intelligence', status: 'connected', description: 'Authenticated task workspace with structured local Ollama tool planning, permission grants, explicit write approvals and durable task recovery.', target: 'agent' },
     { id: 'research', name: 'AFA Research', group: 'Research', status: 'local-and-external', description: 'Use the local research desk and open public research sources in the external browser.', target: 'research' },
     { id: 'forge', name: 'AFA Forge', group: 'Development', status: 'local-sandbox', description: 'Draft HTML and preview it in the existing sandboxed scratchpad.', target: 'studio' },
@@ -81,7 +81,7 @@
     return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   }
   function mount(id, element) {
-    if (!element || !['hub', 'models', 'workflows', 'compute', 'agent'].includes(id)) return false;
+    if (!element || !['hub', 'models', 'workflows', 'compute', 'agent', 'ai'].includes(id)) return false;
     if (id === 'hub') renderControlCenter(element);
     if (id === 'models') renderModelRouter(element);
     if (id === 'workflows') renderWorkflows(element);
