@@ -128,10 +128,8 @@ async function readJson(response) {
 }
 
 async function requestWithTimeout(fetchImpl, url, options, timeoutMs) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try { return await fetchImpl(url, { ...options, signal: controller.signal }); }
-  finally { clearTimeout(timer); }
+  // The signal remains attached while the caller consumes the response body.
+  return fetchImpl(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
 }
 
 async function invokeProvider(provider, messages, fetchImpl, timeoutMs, maxTokens) {
