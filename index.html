@@ -295,7 +295,7 @@ tensileSeriesCsv=api.tensileSeriesToCsv(result);
 drawTensileSeriesChart(result);
 $('tensileSeriesResult').textContent='Measurements: '+result.points.length+'\nMaximum engineering stress: '+result.maxStressMPa.toFixed(4)+' MPa\nMaximum engineering strain: '+result.maxStrain.toFixed(8)+'\nLinear-fit slope ('+result.elasticFit.pointCount+' selected points): '+result.elasticFit.modulusMPa.toFixed(4)+' MPa\nLinear-fit intercept: '+result.elasticFit.interceptMPa.toFixed(4)+' MPa\nR²: '+result.elasticFit.rSquared.toFixed(6);
 $('tensileSeriesExport').disabled=false;
-}catch(error){$('tensileSeriesResult').textContent=error.message}
+}catch(error){$('tensileSeriesChart').classList.add('hidden');$('tensileSeriesChart').replaceChildren();$('tensileSeriesResult').textContent=error.message}
 };
 $('tensileSeriesExport').onclick=()=>{
 if(!tensileSeriesCsv)return;
