@@ -397,7 +397,7 @@ export function createRouterServer(options = {}) {
     if (rateState.size > 10000) {
       for (const [key, times] of rateState) if (!times.some(time => now - time < RATE_WINDOW_MS)) rateState.delete(key);
     }
-    const ip = request.socket.remoteAddress || 'unknown';
+    const ip = request.headers['cf-connecting-ip'] || request.socket.remoteAddress || 'unknown';
     const recent = (rateState.get(ip) || []).filter(time => now - time < RATE_WINDOW_MS);
     if (recent.length >= RATE_LIMIT) return json(response, 429, { error: 'Rate limit exceeded.' }, corsHeaders);
     recent.push(now);
