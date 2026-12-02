@@ -30,3 +30,4 @@ jobs:
           node tests/model-router.mjs
           node tests/session-broker.mjs
           node tests/worker-api-proxy.mjs
+          node tests/agent-runtime.mjs
