@@ -49,3 +49,4 @@ jobs:
           node tests/memory-store.mjs
           node tests/memory-api.mjs
           node tests/audit-store.mjs
+          node tests/audit-registry.mjs
