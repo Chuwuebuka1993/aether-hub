@@ -1,6 +1,45 @@
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const apiRoutes = new Set([
+      'GET /v1/session',
+      'POST /v1/session/login',
+      'POST /v1/session/logout',
+      'GET /v1/providers/health',
+      'POST /v1/chat'
+    ]);
+    if (url.pathname.startsWith('/v1/')) {
+      if (!apiRoutes.has(request.method + ' ' + url.pathname)) {
+        return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+      }
+      let routerOrigin;
+      try {
+        routerOrigin = new URL(env.AFA_ROUTER_ORIGIN || '');
+        if (routerOrigin.protocol !== 'https:' || routerOrigin.username || routerOrigin.password ||
+            routerOrigin.pathname !== '/' || routerOrigin.search || routerOrigin.hash) throw new Error('invalid');
+      } catch {
+        return new Response('AFA router API is not configured for HTTPS', {
+          status: 503, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
+        });
+      }
+      const headers = new Headers();
+      for (const name of ['accept', 'content-type', 'cookie', 'origin']) {
+        const value = request.headers.get(name);
+        if (value) headers.set(name, value);
+      }
+      const target = new URL(url.pathname + url.search, routerOrigin);
+      const upstream = await fetch(new Request(target, {
+        method: request.method,
+        headers,
+        body: request.method === 'GET' ? undefined : request.body,
+        redirect: 'manual'
+      }));
+      const responseHeaders = new Headers(upstream.headers);
+      responseHeaders.set('Cache-Control', 'no-store');
+      responseHeaders.set('X-Content-Type-Options', 'nosniff');
+      responseHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+      return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+    }
     const file = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, '');
     const types = {
       'index.html': 'text/html; charset=utf-8',
