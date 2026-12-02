@@ -83,5 +83,83 @@ export function createResearchTools(options = {}) {
       })).filter(item => item.title);
       return { query: query.trim(), count: items.length, items };
     }
+  }, {
+    name: 'research.arxiv.search',
+    description: 'Search public arXiv preprint metadata for scientific and engineering papers. Returns titles, authors, publication dates, abstracts and arXiv links.',
+    permission: 'network',
+    schema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', minLength: 2, maxLength: 120 },
+        limit: { type: 'integer', minimum: 1, maximum: 10 }
+      },
+      required: ['query'],
+      additionalProperties: false
+    },
+    approvalSummary: ({ query, limit }) => 'Search arXiv preprints for: ' + query.trim().slice(0, 120) + ' (up to ' + (limit || 5) + ' results)',
+    handler: async ({ query, limit = 5 }, context) => {
+      if (typeof query !== 'string' || query.trim().length < 2 || query.trim().length > 120 ||
+          !/^[a-zA-Z0-9\\s-]+$/.test(query.trim())) {
+        throw new Error('arXiv query must use 2–120 letters, numbers, spaces or hyphens.');
+      }
+      const rows = Math.max(1, Math.min(10, Math.floor(Number(limit) || 5)));
+      const url = new URL('https://export.arxiv.org/api/query');
+      url.searchParams.set('search_query', 'all:' + query.trim());
+      url.searchParams.set('start', '0');
+      url.searchParams.set('max_results', String(rows));
+      const signal = context.signal
+        ? AbortSignal.any([context.signal, AbortSignal.timeout(timeoutMs)])
+        : AbortSignal.timeout(timeoutMs);
+      let response;
+      try {
+        response = await fetchImpl(url.toString(), {
+          method: 'GET',
+          redirect: 'error',
+          headers: { accept: 'application/atom+xml', 'user-agent': 'AFA-Engineering-Hub/1.0' },
+          signal
+        });
+      } catch {
+        throw new Error('arXiv research request failed or timed out.');
+      }
+      if (!response.ok) throw new Error('arXiv research service returned an unsuccessful response.');
+      const declared = Number(response.headers.get('content-length') || 0);
+      if (declared > MAX_RESPONSE_BYTES) throw new Error('arXiv response exceeded the size limit.');
+      const raw = await response.text();
+      if (Buffer.byteLength(raw, 'utf8') > MAX_RESPONSE_BYTES) throw new Error('arXiv response exceeded the size limit.');
+      if (/<!DOCTYPE|<!ENTITY/i.test(raw)) throw new Error('arXiv response contains unsupported XML declarations.');
+      const decode = value => value
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+          const code = Number.parseInt(hex, 16);
+          return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+        })
+        .replace(/&#(\\d+);/g, (_, decimal) => {
+          const code = Number(decimal);
+          return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+        })
+        .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+        .replace(/\\s+/g, ' ').trim();
+      const tag = (block, name) => {
+        const match = new RegExp('<' + name + '(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</' + name + '>', 'i').exec(block);
+        return match ? decode(match[1]) : '';
+      };
+      const entries = [...raw.matchAll(/<entry(?:\\s[^>]*)?>([\\\\s\\\\S]*?)</entry>/gi)].slice(0, rows);
+      const items = entries.map(match => {
+        const block = match[1];
+        const id = tag(block, 'id');
+        const published = tag(block, 'published').slice(0, 10);
+        const authors = [...block.matchAll(/<author(?:\\s[^>]*)?>[\\\\s\\\\S]*?<name(?:\\s[^>]*)?>([\\\\s\\\\S]*?)</name>[\\\\s\\\\S]*?</author>/gi)]
+          .slice(0, 8).map(author => decode(author[1]).slice(0, 100));
+        return {
+          title: tag(block, 'title').slice(0, 300),
+          summary: tag(block, 'summary').slice(0, 1500),
+          authors,
+          published,
+          url: id.startsWith('https://arxiv.org/abs/') ? id.slice(0, 300) : ''
+        };
+      }).filter(item => item.title && item.url);
+      return { query: query.trim(), count: items.length, items };
+    }
   }];
 }
