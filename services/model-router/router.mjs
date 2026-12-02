@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createAgentRuntime } from '../agent-runtime/runtime.mjs';
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_MESSAGES = 24;
@@ -127,12 +128,14 @@ async function readJson(response) {
   catch { throw new Error('Provider returned an invalid response.'); }
 }
 
-async function requestWithTimeout(fetchImpl, url, options, timeoutMs) {
+async function requestWithTimeout(fetchImpl, url, options, timeoutMs, externalSignal) {
   // The signal remains attached while the caller consumes the response body.
-  return fetchImpl(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = externalSignal ? AbortSignal.any([timeoutSignal, externalSignal]) : timeoutSignal;
+  return fetchImpl(url, { ...options, signal });
 }
 
-async function invokeProvider(provider, messages, fetchImpl, timeoutMs, maxTokens) {
+async function invokeProvider(provider, messages, fetchImpl, timeoutMs, maxTokens, signal) {
   let url;
   let headers = { 'content-type': 'application/json' };
   let body;
@@ -163,7 +166,7 @@ async function invokeProvider(provider, messages, fetchImpl, timeoutMs, maxToken
 
   const response = await requestWithTimeout(fetchImpl, url, {
     method: 'POST', headers, body: JSON.stringify(body)
-  }, timeoutMs);
+  }, timeoutMs, signal);
   if (!response.ok) {
     const error = new Error('Provider request failed.');
     error.status = response.status;
@@ -189,6 +192,7 @@ export async function routeChat(input, options = {}) {
   const timeoutMs = Math.min(120_000, Math.max(2_000, Number(env.AFA_PROVIDER_TIMEOUT_MS) || 45_000));
   const maxTokens = Math.min(4096, Math.max(64, Number(env.AFA_MAX_OUTPUT_TOKENS) || 1024));
   const failures = [];
+  if (options.signal?.aborted) throw Object.assign(new Error('Task was cancelled.'), { name: 'AbortError' });
 
   for (const id of order) {
     const provider = byId.get(id);
@@ -198,7 +202,7 @@ export async function routeChat(input, options = {}) {
       continue;
     }
     try {
-      return await invokeProvider(provider, messages, fetchImpl, timeoutMs, maxTokens);
+      return await invokeProvider(provider, messages, fetchImpl, timeoutMs, maxTokens, options.signal);
     } catch (error) {
       failures.push(safeError(id, error.status));
     }
@@ -287,6 +291,11 @@ export function createRouterServer(options = {}) {
   const rateState = new Map();
   const loginState = new Map();
   const cookieName = 'afa_session';
+  const agentRuntime = createAgentRuntime({
+    concurrency: Number(env.AFA_AGENT_CONCURRENCY) || 1,
+    maxTasks: Number(env.AFA_AGENT_MAX_TASKS) || 100,
+    executor: (prompt, context) => routeChat({ messages: [{ role: 'user', content: prompt }], paidApproval: false }, { env, fetchImpl, signal: context.signal })
+  });
 
   function originAllowed(origin) {
     return Boolean(origin && allowedOrigins.has(origin));
@@ -373,6 +382,34 @@ export function createRouterServer(options = {}) {
       const session = sessionFor(request);
       if (session) sessions.delete(session.id);
       return json(response, 200, { authenticated: false }, { ...corsHeaders, 'set-cookie': clearCookie() });
+    }
+
+    const taskPath = /^\\/v1\\/tasks(?:\\/([a-f0-9-]+)(?:\\/(cancel))?)?$/.exec(url.pathname);
+    if (taskPath && ['GET', 'POST'].includes(request.method)) {
+      if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
+      if (cookieValue(request.headers.cookie, cookieName) && !originAllowed(origin)) {
+        return json(response, 403, { error: 'An approved Origin is required for cookie sessions.' }, corsHeaders);
+      }
+      if (request.method === 'GET' && !taskPath[1]) {
+        return json(response, 200, { tasks: agentRuntime.list() }, corsHeaders);
+      }
+      if (request.method === 'POST' && !taskPath[1]) {
+        try {
+          const body = await readRequestBody(request);
+          const task = agentRuntime.create(body);
+          return json(response, 202, { task }, corsHeaders);
+        } catch (error) {
+          return json(response, 400, { error: error.message }, corsHeaders);
+        }
+      }
+      if (request.method === 'GET' && taskPath[1] && !taskPath[2]) {
+        const task = agentRuntime.get(taskPath[1]);
+        return task ? json(response, 200, { task }, corsHeaders) : json(response, 404, { error: 'Task not found.' }, corsHeaders);
+      }
+      if (request.method === 'POST' && taskPath[1] && taskPath[2] === 'cancel') {
+        const task = agentRuntime.cancel(taskPath[1]);
+        return task ? json(response, 200, { task }, corsHeaders) : json(response, 404, { error: 'Task not found.' }, corsHeaders);
+      }
     }
 
     if (request.method === 'GET' && url.pathname === '/v1/providers/health') {
