@@ -31,7 +31,10 @@ assert.equal(byId.cloud.status, 'launchers-only', 'cloud compute remains honestl
 assert.equal(byId.terminal.status, 'not-connected', 'terminal execution is not advertised before a secure runtime exists');
 assert.equal(byId.agent.status, 'integrated', 'AFA Agent exposes its authenticated task runtime');
 assert.equal(byId.agent.target, 'agent', 'AFA Agent opens the integrated task workspace');
-assert.equal(byId.memory.target, 'notes', 'AFA Memory uses the existing device-local notes store');
+assert.equal(byId.memory.target, 'memory', 'AFA Memory opens the persistent account memory workspace');
+assert.equal(byId.memory.status, 'integrated', 'AFA Memory is wired to the authenticated memory API');
+assert.equal(context.AFAHubUI.mount('memory', {}), true, 'AFA Memory is a recognized workspace');
+assert.match(source, /\\.\\/v1\\/memory/, 'AFA Memory uses the same-origin persistent memory API');
 
 assert.match(html, /\['ai','AFA AI'/, 'AFA AI is available from the desktop launcher');
 assert.match(html, /\['agent','AFA Agent'/, 'AFA Agent is available from the desktop launcher');
