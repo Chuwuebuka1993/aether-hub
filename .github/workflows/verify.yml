@@ -33,6 +33,7 @@ jobs:
           node tests/agent-runtime.mjs
           node tests/agent-task-store.mjs
           node tests/agent-memory-store.mjs
+          node tests/agent-memory-api.mjs
           node tests/memory-tools.mjs
           node tests/agent-runtime-persistence.mjs
           node tests/agent-orchestrator.mjs
@@ -41,4 +42,5 @@ jobs:
           node tests/agent-task-api.mjs
           node tests/agent-task-ownership-api.mjs
           node tests/tool-runtime.mjs
+          node tests/memory-tools.mjs
           node tests/workspace-hardening.mjs
