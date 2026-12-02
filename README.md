@@ -72,7 +72,7 @@ AFA Terminal now provides a bounded read-only command interface over the authent
 
 ## AFA Research Crossref discovery (v1.8)
 
-AFA Research now searches Crossref's public scholarly metadata API through an authenticated, fixed-destination server route. It returns up to ten bounded publication records with titles, authors, dates, journals, DOI identifiers and HTTPS source links. The query is limited to 200 characters; arbitrary URL fetching is not exposed. arXiv search remains available as an external launcher. Research notes remain local to the browser. This is metadata discovery, not full-text acquisition, systematic-review automation or a claim that a paper is peer reviewed.
+AFA Research now searches Crossref's public scholarly metadata API through an authenticated, fixed-destination server route. It returns up to ten bounded publication records with titles, authors, dates, journals, DOI identifiers and HTTPS source links. The query is limited to 200 characters and ten requests per minute per authenticated principal by default; arbitrary URL fetching is not exposed. arXiv search remains available as an external launcher. Research notes remain local to the browser. This is metadata discovery, not full-text acquisition, systematic-review automation or a claim that a paper is peer reviewed.
 
 ## Deployment
 
