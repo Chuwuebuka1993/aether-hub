@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+const worker = readFileSync(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
+const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const match = html.match(/<script>([\s\S]*?)<\/script>/);
 assert.ok(match, 'application script exists');
@@ -13,5 +15,7 @@ assert.equal(evaluateMathExpression('sqrt(81)+2^3'), 17);
 assert.ok(Math.abs(evaluateMathExpression('sin(pi/2)') - 1) < 1e-12);
 assert.throws(() => evaluateMathExpression('1/0'), /finite/);
 assert.throws(() => evaluateMathExpression('globalThis.alert(1)'), /Invalid|Unknown/);
+new Function(worker.replace('export default', 'return'));
+new Function(sw);
 JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
 console.log('Inline JavaScript and manifest parse checks passed');
