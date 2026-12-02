@@ -43,6 +43,8 @@ assert.match(html, /\['terminal','AFA Terminal'/, 'AFA Terminal is available fro
 assert.match(html, /\['browser','AFA Browser'/, 'AFA Browser is available from the desktop launcher');
 assert.match(html, /\['settings','AFA Settings'/, 'AFA Settings is available from the desktop launcher');
 assert.match(html, /if\(id==='agent'\)/, 'AFA Agent workspace is mounted in the desktop shell');
+assert.match(html, /researchAgent/, 'AFA Research offers a handoff to the AFA Agent');
+assert.match(html, /afa:agent-prompt/, 'research prompts can be handed to the Agent without granting network access automatically');
 assert.match(html, /\.\/v1\/tasks/, 'AFA Agent uses the same-origin task API');
 assert.match(html, /agentAllowWrite/, 'AFA Agent exposes a per-task write grant');
 assert.match(html, /agentAllowNetwork/, 'AFA Agent exposes an opt-in network research grant');
