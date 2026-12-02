@@ -38,11 +38,17 @@ function allowedApiRoute(method, pathname) {
     'GET /v1/workspace/list',
     'GET /v1/workspace/read',
     'GET /v1/research/crossref',
+    'GET /v1/memory/notes',
+    'POST /v1/memory/notes',
     'POST /v1/chat',
     'GET /v1/tasks',
     'POST /v1/tasks'
   ]);
   if (fixed.has(method + ' ' + pathname)) return true;
+  const memoryId = pathname.startsWith('/v1/memory/notes/') ? pathname.slice('/v1/memory/notes/'.length) : '';
+  const memoryRoute = /^\\d{8}-\\d{4}-[0-9a-f-]{36}$/i.test(memoryId);
+  if (pathname === '/v1/memory/notes' && ['GET', 'POST'].includes(method)) return true;
+  if (memoryRoute && ['GET', 'PUT', 'DELETE'].includes(method)) return true;
   const task = pathname.match(/^\/v1\/tasks\/([a-f0-9-]{1,64})(?:\/cancel|\/approvals\/([a-f0-9-]{1,64}))?$/);
   if (!task) return false;
   if (method === 'GET') return !pathname.endsWith('/cancel') && !pathname.includes('/approvals/');
@@ -80,9 +86,9 @@ export function createLocalGatewayServer(options = {}) {
           response.writeHead(404).end('Not found');
           return;
         }
-        if (!['GET', 'POST'].includes(request.method)) {
+        if (!['GET', 'POST', 'PUT', 'DELETE'].includes(request.method)) {
           securityHeaders(response);
-          response.writeHead(405, { Allow: 'GET, POST' }).end('Method not allowed');
+          response.writeHead(405, { Allow: 'GET, POST, PUT, DELETE' }).end('Method not allowed');
           return;
         }
         let body;
