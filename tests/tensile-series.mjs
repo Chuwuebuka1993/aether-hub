@@ -34,6 +34,6 @@ assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, meas
 assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: Array.from({ length: 1001 }, () => ({ forceN: 1, extensionMm: 1 })), elasticPointCount: 2 }), /1000/);
 assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: [{ forceN: -1, extensionMm: 0 }, { forceN: 2, extensionMm: 1 }], elasticPointCount: 2 }), /non-negative/);
 assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: [{ forceN: 1, extensionMm: 0 }, { forceN: 2, extensionMm: Infinity }], elasticPointCount: 2 }), /finite/);
-assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements, elasticPointCount: 1 }), /elastic point count/);
+assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements, elasticPointCount: 1 }), /elastic point count/i);
 assert.throws(() => analyzeTensileSeries({ areaMm2: 50, gaugeLengthMm: 100, measurements: [{ forceN: 0, extensionMm: 0 }, { forceN: 1, extensionMm: 0 }, { forceN: 2, extensionMm: 0.1 }], elasticPointCount: 2 }), /distinct strain/);
 console.log('AFA tensile series analysis tests passed');
