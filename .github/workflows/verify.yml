@@ -26,3 +26,4 @@ jobs:
           node tests/check-inline.mjs
           node tests/hub-config.mjs
           node tests/desktop-experience.mjs
+          node tests/app-catalog.mjs
