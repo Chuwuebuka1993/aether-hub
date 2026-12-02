@@ -204,6 +204,7 @@ export async function routeChat(input, options = {}) {
     try {
       return await invokeProvider(provider, messages, fetchImpl, timeoutMs, maxTokens, options.signal);
     } catch (error) {
+      if (options.signal?.aborted) throw Object.assign(new Error('Task was cancelled.'), { name: 'AbortError' });
       failures.push(safeError(id, error.status));
     }
   }
@@ -384,7 +385,7 @@ export function createRouterServer(options = {}) {
       return json(response, 200, { authenticated: false }, { ...corsHeaders, 'set-cookie': clearCookie() });
     }
 
-    const taskPath = /^\\/v1\\/tasks(?:\\/([a-f0-9-]+)(?:\\/(cancel))?)?$/.exec(url.pathname);
+    const taskPath = /^\/v1\/tasks(?:\/([a-f0-9-]+)(?:\/(cancel))?)?$/.exec(url.pathname);
     if (taskPath && ['GET', 'POST'].includes(request.method)) {
       if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
       if (cookieValue(request.headers.cookie, cookieName) && !originAllowed(origin)) {
