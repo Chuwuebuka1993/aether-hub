@@ -120,6 +120,7 @@ export function createAgentRuntime(options = {}) {
   }
 
   function requestTool(task, name, input) {
+    if (storageFailure) throw new Error('Agent task persistence is unavailable; tool execution is paused.');
     if (!toolRegistry) throw new Error('Agent tools are not configured.');
     if (task.status !== 'running' || task.controller?.signal.aborted) throw new Error('Task cannot invoke tools in its current state.');
     if (task.pendingApproval) throw new Error('A tool approval is already pending for this task.');
@@ -223,8 +224,8 @@ export function createAgentRuntime(options = {}) {
           }
           const content = typeof result?.content === 'string' ? result.content.slice(0, MAX_RESULT_CHARS) : '';
           if (!content) {
-            finish(task, 'failed', 'Executor returned no usable text result.');
             task.error = 'Task execution failed.';
+            finish(task, 'failed', 'Executor returned no usable text result.');
             return;
           }
           task.result = {
@@ -269,6 +270,7 @@ export function createAgentRuntime(options = {}) {
       const oldestTerminal = [...tasks.values()].find(task => TERMINAL.has(task.status));
       if (!oldestTerminal) throw new Error('Agent task capacity has been reached.');
       tasks.delete(oldestTerminal.id);
+      store?.delete(oldestTerminal.id);
     }
     const task = {
       id: randomUUID(),
