@@ -6,10 +6,14 @@ export default {
       'POST /v1/session/login',
       'POST /v1/session/logout',
       'GET /v1/providers/health',
-      'POST /v1/chat'
+      'POST /v1/chat',
+      'GET /v1/tasks',
+      'POST /v1/tasks'
     ]);
+    const taskApiRoute = /^\\/v1\\/tasks\\/[a-f0-9-]+(?:\\/cancel)?$/.test(url.pathname) &&
+      (request.method === 'GET' || (request.method === 'POST' && url.pathname.endsWith('/cancel')));
     if (url.pathname.startsWith('/v1/')) {
-      if (!apiRoutes.has(request.method + ' ' + url.pathname)) {
+      if (!apiRoutes.has(request.method + ' ' + url.pathname) && !taskApiRoute) {
         return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
       }
       let routerOrigin;
