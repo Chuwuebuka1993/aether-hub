@@ -38,7 +38,7 @@ const messages = [{ role: 'user', content: 'Explain tensile stress briefly.' }];
 {
   let calls = 0;
   await assert.rejects(() => routeChat({ messages, paidApproval: false }, {
-    env: { ...baseEnv, OLLAMA_BASE_URL: '' },
+    env: { ...baseEnv, AFA_ENABLE_OLLAMA: 'false' },
     fetchImpl: async () => { calls++; throw new Error('must not call remote'); }
   }), /No eligible provider|not enabled/i);
   assert.equal(calls, 0, 'remote providers are never called without per-request approval');
