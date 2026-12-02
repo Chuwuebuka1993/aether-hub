@@ -55,6 +55,8 @@ export function createAgentRuntime(options = {}) {
   function finish(task, status, detail) {
     task.status = status;
     task.completedAt = new Date().toISOString();
+    task.approvalCleanup?.();
+    task.approvalCleanup = null;
     task.pendingApproval = null;
     task.approvalResolver = null;
     if (detail) addEvent(task, 'task.' + status, detail);
@@ -97,6 +99,7 @@ export function createAgentRuntime(options = {}) {
       };
       const onAbort = () => {
         cleanup();
+        task.approvalCleanup = null;
         task.pendingApproval = null;
         task.approvalResolver = null;
         reject(new Error('Task cancelled.'));
@@ -104,6 +107,7 @@ export function createAgentRuntime(options = {}) {
       task.approvalResolver = approved => {
         cleanup();
         task.approvalResolver = null;
+        task.approvalCleanup = null;
         task.pendingApproval = null;
         if (signal.aborted) return reject(new Error('Task cancelled.'));
         task.status = 'running';
@@ -115,8 +119,10 @@ export function createAgentRuntime(options = {}) {
         resolve();
       };
       signal.addEventListener('abort', onAbort, { once: true });
+      task.approvalCleanup = cleanup;
       timer = setTimeout(() => {
         cleanup();
+        task.approvalCleanup = null;
         task.pendingApproval = null;
         task.approvalResolver = null;
         addEvent(task, 'tool.approval_expired', preview.name);
@@ -214,6 +220,7 @@ export function createAgentRuntime(options = {}) {
       pendingApproval: null,
       permissions: [...taskPermissions],
       approvalResolver: null,
+      approvalCleanup: null,
       events: [],
       controller: null
     };
