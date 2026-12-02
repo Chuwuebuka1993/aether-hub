@@ -42,6 +42,12 @@ The default agent executor uses Ollama's native structured tool-call format. AFA
 
 When started directly with `node services/model-router/router.mjs`, the service persists tasks, results and bounded task events in `./data/afa-tasks.sqlite` by default (override with `AFA_TASK_DB_PATH`). The database directory is restricted to owner access and the database file to owner read/write. Queued tasks are restored after restart; running or approval-waiting tasks are marked interrupted and are never replayed, preventing duplicate side effects. The API isolates the browser's primary account principal from the service-token principal. This is not multi-user account provisioning: the current login supports one owner password, and all sessions for that account share its task namespace. Durable task records do not make browser sessions persistent. Multi-account authentication, stronger cross-process filesystem race resistance, and additional provider-specific tool adapters remain future work. No deployment is performed by this development branch. See [the tool runtime security contract](services/tool-runtime/README.md) and [router API configuration](services/model-router/README.md).
 
+## AFA desktop intelligence integration (v1.2)
+
+The existing AFA desktop launcher now identifies AFA AI and AFA Agent as integrated workspaces. The Control Center opens the authenticated AFA AI chat and AFA Agent task workspace directly. The Agent workspace uses the same-origin session API, supports read-only tasks by default, exposes an explicit per-task write grant and separate approval buttons, and displays bounded task activity events. Task history is refreshed on demand to keep the phone-first client lightweight. Durable history depends on the Node router's SQLite configuration; the browser itself never stores router credentials or task database files.
+
+The AFA Models panel is explicitly a local policy preview. It does not override server-side routing or claim to report live provider health. Actual provider configuration and health belong to the authenticated AFA AI service. AFA AI and Agent are marked INTEGRATED in source; this development branch is not deployed, so live service availability still depends on the approved backend deployment.
+
 ## Deployment
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
