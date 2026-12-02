@@ -60,6 +60,9 @@ assert.match(html, /v1\/workspace\/list/, 'AFA Files lists authenticated workspa
 assert.match(html, /v1\/workspace\/read/, 'AFA Files reads workspace files through the authenticated API');
 assert.match(html, /read-only|Writes require AFA Agent approval/i, 'AFA Files does not bypass Agent write approvals');
 assert.match(html, /if\(id==='settings'\)/, 'local-first settings explain storage and network boundaries');
+assert.match(html, /machCalculate/, 'AFA Engineering exposes machining calculations');
+assert.match(html, /AFAEngineeringMachining/, 'AFA Engineering uses the tested machining formula module');
+assert.match(html, /services\/engineering\/machining\.mjs/, 'machining module is loaded as a static asset');
 assert.match(html, /authenticated AFA AI|AFA AI service/, 'settings accurately describe the connected authenticated model service');
 assert.match(html, /remote compute is not connected|No remote compute/, 'settings do not imply cloud compute is operational');
 assert.match(source, /hubAppDetail/, 'the Control Center explains selected workspace readiness');
