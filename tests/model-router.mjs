@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createServer } from 'node:net';
 import { createRouterServer, routeChat, safeProviderSummary } from '../services/model-router/router.mjs';
 
 const token = 'test-router-token-with-at-least-32-characters';
@@ -61,6 +60,27 @@ const messages = [{ role: 'user', content: 'Explain tensile stress briefly.' }];
   assert.equal(calls.length, 2, 'failed local provider falls through to approved remote provider');
   assert.equal(calls[1].options.headers['x-goog-api-key'], baseEnv.GEMINI_API_KEY);
   assert.equal(JSON.stringify(result).includes(baseEnv.GEMINI_API_KEY), false);
+}
+
+{
+  const result = await routeChat({ messages, paidApproval: true }, {
+    env: { ...baseEnv, AFA_ENABLE_OLLAMA: 'false', AFA_ALLOW_PAID: 'true', AFA_PROVIDER_ORDER: 'deepseek' },
+    fetchImpl: async (url, options) => {
+      assert.match(String(url), /api\.deepseek\.com\/chat\/completions$/);
+      assert.equal(options.headers.authorization, 'Bearer ' + baseEnv.DEEPSEEK_API_KEY);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'DeepSeek answer' } }] }), {
+        status: 200, headers: { 'content-type': 'application/json' }
+      });
+    }
+  });
+  assert.equal(result.provider, 'deepseek');
+  assert.equal(result.content, 'DeepSeek answer');
+}
+
+{
+  await assert.rejects(() => routeChat({ messages: [{ role: 'tool', content: 'invalid' }] }, {
+    env: baseEnv, fetchImpl: async () => { throw new Error('must not call provider'); }
+  }), error => error.status === 400);
 }
 
 {
