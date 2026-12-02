@@ -12,7 +12,7 @@ const upstream = createServer((req, res) => {
     res.end(JSON.stringify({ authenticated: true, origin: req.headers.origin, cookie: req.headers.cookie, authorization: req.headers.authorization || null }));
     return;
   }
-  if (req.url === '/v1/tasks') {
+  if (req.url.startsWith('/v1/workspace/list')) {\n    res.writeHead(200, { 'content-type': 'application/json' });\n    res.end(JSON.stringify({ entries: ['notes.txt'] }));\n    return;\n  }\n  if (req.url === '/v1/tasks') {
     let body = '';
     req.on('data', chunk => { body += chunk; });
     req.on('end', () => {
@@ -55,6 +55,14 @@ try {
   assert.deepEqual(await session.json(), {
     authenticated: true, origin: base, cookie: 'afa_session=browser', authorization: null
   });
+
+  const workspace = await fetch(base + '/v1/workspace/list?path=projects', {
+    headers: { origin: base, cookie: 'afa_session=browser' }
+  });
+  assert.equal(workspace.status, 200);
+  assert.deepEqual(await workspace.json(), { entries: ['notes.txt'] });
+  const workspaceWrite = await fetch(base + '/v1/workspace/write', { method: 'POST' });
+  assert.equal(workspaceWrite.status, 404);
 
   const task = await fetch(base + '/v1/tasks', {
     method: 'POST', headers: { origin: base, 'content-type': 'application/json' },
