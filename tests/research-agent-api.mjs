@@ -41,6 +41,7 @@ try {
   const capabilityData = await capabilities.json();
   assert.ok(capabilityData.permissions.includes('network'));
   assert.ok(capabilityData.tools.some(tool => tool.name === 'research.crossref.search' && tool.permission === 'network'));
+  assert.ok(capabilityData.tools.some(tool => tool.name === 'research.arxiv.search' && tool.permission === 'network'));
 
   const created = await fetch(base + '/v1/tasks', {
     method: 'POST', headers,
