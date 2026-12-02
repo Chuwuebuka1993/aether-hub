@@ -407,7 +407,8 @@ export function createRouterServer(options = {}) {
       return json(response, 200, { authenticated: false }, { ...corsHeaders, 'set-cookie': clearCookie() });
     }
 
-    const taskApprovalPath = /^\/v1\/tasks\/([a-f0-9-]+)\/approvals\/([a-f0-9-]+)$/.exec(url.pathname);\n    const taskPath = /^\/v1\/tasks(?:\/([a-f0-9-]+)(?:\/(cancel))?)?$/.exec(url.pathname);
+    const taskApprovalPath = /^\/v1\/tasks\/([a-f0-9-]+)\/approvals\/([a-f0-9-]+)$/.exec(url.pathname);
+    const taskPath = /^\/v1\/tasks(?:\/([a-f0-9-]+)(?:\/(cancel))?)?$/.exec(url.pathname);
     if ((taskPath || taskApprovalPath) && ['GET', 'POST'].includes(request.method)) {
       if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
       if (cookieValue(request.headers.cookie, cookieName) && !originAllowed(origin)) {
