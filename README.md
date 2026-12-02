@@ -24,13 +24,13 @@ This development branch strengthens the existing local-first client:
 - Browser-local notes and calculations are stored on this device; they are not synced between devices and are not a cloud account vault.
 - External services open in a new tab; this static app does not authenticate users to those services.
 - Cloud compute is not provisioned here. Colab and Kaggle are launch links only. No paid GPU, VM, API credit, or subscription is started.
-- The model router is a local policy/configuration UI only. No Gemini, DeepSeek, Ollama or OpenAI-compatible provider adapter is connected; it does not send prompts, perform retries, or execute provider failover. Provider states are shown as NOT CONNECTED.
-- The paid-fallback controls are a future routing-policy design and local preview only. They do not authorize or start a billable request. Any future paid execution must require explicit per-task owner approval and a secure backend.
+- The browser model-router screen remains a local policy/configuration UI and is not wired directly to provider credentials. This branch adds a separate Node.js model-router service under `services/model-router/` with Ollama, Gemini and DeepSeek adapters, authenticated requests, bounded failover and server-side cost gates. The service is not deployed or connected to the browser UI.
+- Remote Gemini and DeepSeek API calls are treated as potentially billable. The service requires both `AFA_ALLOW_PAID=true` on the server and `paidApproval: true` on each request. Keep remote access disabled unless the owner deliberately enables it. This is an approval gate, not a promise of provider pricing or free quota.
 - The Compute Fabric surface opens Colab and Kaggle launch pages only. It does not provision, authenticate to, start, stop, monitor or connect to cloud VMs/GPUs. Personal Ollama/HP workstation connectivity is planned, not connected.
 - Google sign-in, multi-user account isolation, GitHub write access from inside the app, and Vercel deployment automation are not implemented. Do not paste access tokens into this client.
 - Heavy CAD/FEA/CAM/PLC applications require compatible browser tools or a properly licensed remote Linux/Windows host; this client does not execute those desktop programs.
 
-## Deployment
+## Model-router service (development branch)\n\nSee [`services/model-router/README.md`](services/model-router/README.md) for environment configuration, API contract, cost gates and secure deployment requirements. The service binds to `127.0.0.1` by default and must be placed behind TLS and network controls before remote use. The static browser app has no secure session/token broker yet, so the router bearer token must not be pasted into browser storage.\n\n## Deployment
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
 
