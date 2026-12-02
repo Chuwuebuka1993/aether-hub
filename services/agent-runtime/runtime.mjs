@@ -27,8 +27,8 @@ function addEvent(task, type, detail) {
 export function createAgentRuntime(options = {}) {
   const executor = options.executor;
   if (typeof executor !== 'function') throw new TypeError('Agent runtime requires an executor function.');
-  const concurrency = Math.max(1, Math.min(4, Number(options.concurrency) || 1));
-  const maxTasks = Math.max(1, Math.min(500, Number(options.maxTasks) || 100));
+  const concurrency = Math.floor(Math.max(1, Math.min(4, Number(options.concurrency) || 1)));
+  const maxTasks = Math.floor(Math.max(1, Math.min(500, Number(options.maxTasks) || 100)));
   const tasks = new Map();
   const queue = [];
   const active = new Set();
@@ -100,7 +100,11 @@ export function createAgentRuntime(options = {}) {
     if (Object.hasOwn(input, 'paidApproval') || Object.keys(input).some(key => key !== 'prompt')) {
       throw new Error('Only a prompt is accepted by the agent task API.');
     }
-    if (tasks.size >= maxTasks) throw new Error('Agent task capacity has been reached.');
+    while (tasks.size >= maxTasks) {
+      const oldestTerminal = [...tasks.values()].find(task => TERMINAL.has(task.status));
+      if (!oldestTerminal) throw new Error('Agent task capacity has been reached.');
+      tasks.delete(oldestTerminal.id);
+    }
     const task = {
       id: randomUUID(),
       prompt: input.prompt.trim(),
