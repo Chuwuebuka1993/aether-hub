@@ -35,7 +35,7 @@ assert.equal(byId.memory.target, 'memory', 'AFA Memory opens the persistent acco
 assert.equal(byId.memory.status, 'integrated', 'AFA Memory is wired to the authenticated memory API');
 assert.match(source, /function renderMemory/, 'AFA Memory has a dedicated workspace renderer');
 assert.match(source, /id === 'memory'\) renderMemory/, 'AFA Memory is mounted by the desktop workspace controller');
-assert.match(source, /\\.\\/v1\\/memory/, 'AFA Memory uses the same-origin persistent memory API');
+assert.ok(source.includes('./v1/memory'), 'AFA Memory uses the same-origin persistent memory API');
 
 assert.match(html, /\['ai','AFA AI'/, 'AFA AI is available from the desktop launcher');
 assert.match(html, /\['agent','AFA Agent'/, 'AFA Agent is available from the desktop launcher');
