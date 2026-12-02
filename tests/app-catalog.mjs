@@ -35,7 +35,7 @@ assert.match(byId.terminal.description, /read-only workspace terminal/i, 'termin
 assert.equal(byId.agent.status, 'integrated', 'AFA Agent exposes its authenticated task runtime');
 assert.equal(byId.agent.target, 'agent', 'AFA Agent opens the integrated task workspace');
 assert.equal(byId.memory.target, 'notes', 'AFA Memory uses the existing device-local notes store');
-assert.match(byId.engineering.description, /tensile-test series analysis, metric machining calculations/i, 'AFA Engineering advertises its validated mechanical and machining calculators');
+assert.match(byId.engineering.description, /tensile-test series analysis with a stress-strain chart and CSV export, plus metric machining calculations/i, 'AFA Engineering advertises its validated mechanical and machining calculators');
 
 assert.match(html, /\['ai','AFA AI'/, 'AFA AI is available from the desktop launcher');
 assert.match(html, /\['agent','AFA Agent'/, 'AFA Agent is available from the desktop launcher');
