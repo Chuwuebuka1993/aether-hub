@@ -1,6 +1,6 @@
 'use strict';
-const CACHE_NAME = 'afa-hub-shell-v2';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icons/afa-icon.svg'];
+const CACHE_NAME = 'afa-hub-shell-v3';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icons/afa-icon.svg', './hub.js'];
 const SHELL = new Set(CORE.map(path => new URL(path, self.location.href).pathname));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
