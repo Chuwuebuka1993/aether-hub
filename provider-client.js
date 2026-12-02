@@ -23,7 +23,7 @@
     return free.concat(input.allowPaidFallback === true && paidApproved === true ? paid : []);
   }
   function isRetryableStatus(status) {
-    return status === 408 || status === 425 || status === 429 || status >= 500 && status <= 599;
+    return status === 0 || status === 408 || status === 425 || status === 429 || status >= 500 && status <= 599;
   }
   async function responseError(response) {
     let detail = '';
