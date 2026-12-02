@@ -493,13 +493,9 @@ export function createRouterServer(options = {}) {
       if (!upstream.ok) return json(response, 502, { error: 'Crossref returned an unsuccessful response.' }, corsHeaders);
       let raw;
       try {
-        const bytes = await upstream.arrayBuffer();
-        if (bytes.byteLength > 256 * 1024) {
-          return json(response, 502, { error: 'Crossref response exceeded the metadata size limit.' }, corsHeaders);
-        }
-        raw = JSON.parse(new TextDecoder().decode(bytes));
+        raw = await readJson(upstream);
       } catch {
-        return json(response, 502, { error: 'Crossref returned invalid metadata.' }, corsHeaders);
+        return json(response, 502, { error: 'Crossref returned invalid or oversized metadata.' }, corsHeaders);
       }
       const clean = (value, limit) => {
         const text = Array.from(String(value || ''), character => {
