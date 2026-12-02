@@ -12,6 +12,7 @@ This development branch strengthens the existing local-first client:
 - A safe arithmetic expression parser for the engineering calculator. It does not evaluate user expressions with `eval` or `Function`.
 - An engineering tensile-test workflow calculating engineering stress (MPa), strain, and secant modulus; results can be saved locally or exported as a text report.
 - An AFA Control Center, Engineering Workflow Launcher, and AI Model Router policy surface integrated into the existing desktop app launcher and window manager.
+- A canonical 12-workspace AFA launcher: AI, Agent, Research, Forge, Terminal, Files, Models, Cloud, Engineering, Browser, Memory and Settings. Each workspace exposes an explicit readiness state and reuses existing local tools where available.
 - A free-first provider preference model for Ollama, Gemini and DeepSeek, with optional paid-provider fallback disabled by default and gated by both a saved policy setting and per-task approval in the route-preview contract.
 - A Compute Fabric launcher that distinguishes local tools, external notebook links, planned personal compute, and optional paid GPU/VM capacity.
 - A PWA manifest icon and a scoped offline shell cache. The service worker only deletes cache entries owned by the AFA HUB shell.
