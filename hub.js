@@ -8,16 +8,18 @@
     { id: 'openai-compatible', name: 'OpenAI-compatible APIs', tier: 'paid', detail: 'Optional paid provider class; credentials belong in a future secure backend, never this browser UI.' }
   ];
   const APP_CATALOG = [
-    { id: 'hub', name: 'AFA Control Center', group: 'System', status: 'local' },
-    { id: 'models', name: 'AI Model Router', group: 'Intelligence', status: 'policy-only' },
-    { id: 'workflows', name: 'Engineering Workflows', group: 'Engineering', status: 'local-and-links' },
-    { id: 'compute', name: 'Compute Fabric', group: 'Infrastructure', status: 'launchers-only' },
-    { id: 'files', name: 'Files', group: 'Local tools', status: 'local' },
-    { id: 'notes', name: 'Notes', group: 'Local tools', status: 'local' },
-    { id: 'calculator', name: 'Engineering Calculator', group: 'Local tools', status: 'local' },
-    { id: 'engineering', name: 'Tensile Test Lab', group: 'Engineering', status: 'local' },
-    { id: 'studio', name: 'Code Scratchpad', group: 'Development', status: 'local' },
-    { id: 'research', name: 'Research Desk', group: 'Research', status: 'external-search' }
+    { id: 'ai', name: 'AFA AI', group: 'Intelligence', status: 'policy-only', description: 'Opens the model policy workspace. Live inference and provider adapters are not connected.', target: 'models' },
+    { id: 'agent', name: 'AFA Agent', group: 'Intelligence', status: 'not-connected', description: 'Agent orchestration, tool execution and persistent task memory are not connected in this release.' },
+    { id: 'research', name: 'AFA Research', group: 'Research', status: 'local-and-external', description: 'Use the local research desk and open public research sources in the external browser.', target: 'research' },
+    { id: 'forge', name: 'AFA Forge', group: 'Development', status: 'local-sandbox', description: 'Draft HTML and preview it in the existing sandboxed scratchpad.', target: 'studio' },
+    { id: 'terminal', name: 'AFA Terminal', group: 'Execution', status: 'not-connected', description: 'No shell or remote command execution is enabled. A future terminal requires an authenticated sandbox.' },
+    { id: 'files', name: 'AFA Files', group: 'Local tools', status: 'device-local', description: 'Open only files and folders explicitly selected through the browser file picker.', target: 'files' },
+    { id: 'models', name: 'AFA Models', group: 'Intelligence', status: 'policy-only', description: 'Configure Ollama, Gemini and DeepSeek preference. No model requests are sent in this release.', target: 'models' },
+    { id: 'cloud', name: 'AFA Cloud', group: 'Infrastructure', status: 'launchers-only', description: 'Open Colab and Kaggle launch pages. No VM, GPU or paid compute is provisioned.', target: 'compute' },
+    { id: 'engineering', name: 'AFA Engineering', group: 'Engineering', status: 'implemented-local', description: 'Run the existing tensile-test workflow and safe engineering calculations.', target: 'engineering' },
+    { id: 'browser', name: 'AFA Browser', group: 'Research', status: 'external-launcher', description: 'Open the system browser through a public search page. Managed browsing and automation are not connected.', url: 'https://www.google.com' },
+    { id: 'memory', name: 'AFA Memory', group: 'Local tools', status: 'device-local', description: 'Use device-local notes. This is not cloud memory or cross-device synchronization.', target: 'notes' },
+    { id: 'settings', name: 'AFA Settings', group: 'System', status: 'local-info', description: 'Review this shell\'s current local-first boundaries. Account, sync and remote policy settings are not connected.' }
   ];
   const WORKFLOWS = [
     { id: 'tensile', name: 'Tensile test analysis', category: 'Mechanical', target: 'engineering', state: 'implemented', detail: 'Calculate engineering stress, strain and secant modulus; save locally or export a report.' },
@@ -87,8 +89,14 @@
     return true;
   }
   function renderControlCenter(element) {
-    element.innerHTML = '<div class="hub-head"><div><p class="hub-kicker">AFA ENGINEERING ECOSYSTEM</p><h2>Control Center</h2><p class="muted">One lightweight desktop for local tools, engineering workflows and future connected services.</p></div><span class="hub-state">LOCAL SHELL</span></div><div class="hub-stats"><div class="hub-stat"><b>Local-first</b><span>Notes, calculator, scratchpad and tensile workflow</span></div><div class="hub-stat"><b>Free-first</b><span>Provider policy prepared; no model dispatch connected</span></div><div class="hub-stat"><b>Remote compute</b><span>Launch links only; no VM or GPU provisioned</span></div></div><h3>Workspaces</h3><div class="hub-cards">' + APP_CATALOG.map((app) => '<button class="hub-card" data-hub-app="' + app.id + '"><b>' + escapeHtml(app.name) + '</b><span>' + escapeHtml(app.group) + ' · ' + escapeHtml(app.status) + '</span></button>').join('') + '</div><p class="hub-note">Connection labels are deliberately conservative. A link opening another website is not an authenticated integration.</p>';
-    element.querySelectorAll('[data-hub-app]').forEach((button) => button.addEventListener('click', () => root.dispatchEvent(new CustomEvent('afa:open-app', { detail: button.dataset.hubApp }))));
+    element.innerHTML = '<div class="hub-head"><div><p class="hub-kicker">AFA ENGINEERING ECOSYSTEM</p><h2>Control Center</h2><p class="muted">Twelve AFA workspaces, with implementation state shown explicitly.</p></div><span class="hub-state">LOCAL SHELL</span></div><div class="hub-stats"><div class="hub-stat"><b>12 workspaces</b><span>One consistent catalogue for intelligence, engineering, files and infrastructure</span></div><div class="hub-stat"><b>Free-first</b><span>Ollama, Gemini and DeepSeek policy; no live inference adapter connected</span></div><div class="hub-stat"><b>Owner-controlled spend</b><span>Paid fallback remains disabled by default and requires per-task approval</span></div></div><h3>Workspaces</h3><div class="hub-cards">' + APP_CATALOG.map((app) => '<button class="hub-card" data-hub-app="' + app.id + '"><b>' + escapeHtml(app.name) + '</b><span>' + escapeHtml(app.group) + ' · ' + escapeHtml(app.status.toUpperCase()) + '</span></button>').join('') + '</div><p id="hubAppDetail" class="hub-note" aria-live="polite">Select a workspace to open its available local tool or inspect its current capability boundary.</p>';
+    element.querySelectorAll('[data-hub-app]').forEach((button) => button.addEventListener('click', () => {
+      const app = APP_CATALOG.find((item) => item.id === button.dataset.hubApp);
+      const detail = element.querySelector('#hubAppDetail');
+      detail.textContent = app.name + ' — ' + app.status.toUpperCase() + '. ' + app.description;
+      if (app.url) root.open(app.url, '_blank', 'noopener,noreferrer');
+      else if (app.target) root.dispatchEvent(new CustomEvent('afa:open-app', { detail: app.target }));
+    }));
   }
   function renderModelRouter(element) {
     const policy = loadPolicy(root.localStorage);
