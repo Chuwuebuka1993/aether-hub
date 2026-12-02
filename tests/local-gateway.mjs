@@ -30,9 +30,11 @@ const upstream = createServer((req, res) => {
 });
 await mkdir(join(root, 'icons'), { recursive: true });
 await mkdir(join(root, 'services', 'engineering'), { recursive: true });
+await mkdir(join(root, 'services', 'terminal'), { recursive: true });
 await writeFile(join(root, 'index.html'), '<h1>AFA local</h1>');
 await writeFile(join(root, 'hub.js'), 'window.AFA = true;');
 await writeFile(join(root, 'services', 'engineering', 'machining.mjs'), 'export const rpm = 42;');
+await writeFile(join(root, 'services', 'terminal', 'workspace-path.mjs'), 'export const terminalPath = true;');
 await writeFile(join(root, 'sw.js'), 'self.skipWaiting();');
 await writeFile(join(root, 'manifest.webmanifest'), '{}');
 await writeFile(join(root, 'icons', 'afa-icon.svg'), '<svg/>');
@@ -51,6 +53,10 @@ try {
   assert.equal(machining.status, 200);
   assert.equal(machining.headers.get('content-type'), 'application/javascript; charset=utf-8');
   assert.match(await machining.text(), /rpm = 42/);
+  const terminalModule = await fetch(base + '/services/terminal/workspace-path.mjs');
+  assert.equal(terminalModule.status, 200);
+  assert.equal(terminalModule.headers.get('content-type'), 'application/javascript; charset=utf-8');
+  assert.match(await terminalModule.text(), /terminalPath = true/);
   const asset = await fetch(base + '/icons/afa-icon.svg');
   assert.equal(asset.headers.get('content-type'), 'image/svg+xml');
   assert.equal((await fetch(base + '/missing.js')).status, 404);
