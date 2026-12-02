@@ -41,11 +41,12 @@ function validateSchema(value, schema, path = 'input') {
   if (schema.enum && !schema.enum.includes(value)) throw new Error(path + ' is not an allowed value.');
 }
 
-function auditRecord(tool, outcome, detail) {
+function auditRecord(tool, outcome, detail, taskId = null) {
   return Object.freeze({
     tool: tool || 'unknown',
     permission: tool?.permission || null,
     outcome,
+    ...(typeof taskId === 'string' ? { taskId: taskId.slice(0, 80) } : {}),
     at: new Date().toISOString(),
     ...(detail ? { detail } : {})
   });
@@ -111,22 +112,22 @@ export function createToolRegistry(options = {}) {
   async function invoke(name, input, context = {}) {
     const tool = tools.get(name);
     if (!tool) {
-      record(auditRecord(null, 'denied', 'Unknown tool.'));
+      record(auditRecord(null, 'denied', 'Unknown tool.', context.taskId));
       throw new Error('Tool is not registered.');
     }
     if (!Array.isArray(context.permissions) || !context.permissions.includes(tool.permission)) {
-      record(auditRecord(tool, 'denied', 'Permission not granted.'));
+      record(auditRecord(tool, 'denied', 'Permission not granted.', context.taskId));
       throw new Error('Tool permission is not granted.');
     }
     if (tool.permission !== 'read' &&
         (!Array.isArray(context.approvals) || !context.approvals.includes(tool.name))) {
-      record(auditRecord(tool, 'denied', 'Explicit approval is required.'));
+      record(auditRecord(tool, 'denied', 'Explicit approval is required.', context.taskId));
       throw new Error('Explicit approval is required for this tool.');
     }
     try {
       validateSchema(input, tool.schema);
     } catch {
-      record(auditRecord(tool, 'denied', 'Input validation failed.'));
+      record(auditRecord(tool, 'denied', 'Input validation failed.', context.taskId));
       throw new Error('Tool input failed schema validation.');
     }
     try {
@@ -134,10 +135,10 @@ export function createToolRegistry(options = {}) {
         taskId: typeof context.taskId === 'string' ? context.taskId : null,
         signal: context.signal instanceof AbortSignal ? context.signal : undefined
       }));
-      record(auditRecord(tool, 'succeeded'));
+      record(auditRecord(tool, 'succeeded', null, context.taskId));
       return result;
     } catch {
-      record(auditRecord(tool, 'failed', 'Tool execution failed.'));
+      record(auditRecord(tool, 'failed', 'Tool execution failed.', context.taskId));
       throw new Error('Tool execution failed.');
     }
   }
