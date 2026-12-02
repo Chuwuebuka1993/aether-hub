@@ -9,8 +9,8 @@
   ];
   const APP_CATALOG = [
     { id: 'ai', name: 'AFA AI', group: 'Intelligence', status: 'integrated', description: 'Authenticated same-origin model router with local Ollama and optional approval-gated remote providers.', target: 'ai' },
-    { id: 'agent', name: 'AFA Agent', group: 'Intelligence', status: 'integrated', description: 'Authenticated task workspace with structured local Ollama tool planning, permission grants, explicit write approvals and durable task recovery.', target: 'agent' },
-    { id: 'research', name: 'AFA Research', group: 'Research', status: 'local-and-external', description: 'Use the local research desk and open public research sources in the external browser.', target: 'research' },
+    { id: 'agent', name: 'AFA Agent', group: 'Intelligence', status: 'integrated', description: 'Authenticated task workspace with structured local Ollama planning, persistent memory, permission grants, explicit write approvals and optional approval-gated Crossref research.', target: 'agent' },
+    { id: 'research', name: 'AFA Research', group: 'Research', status: 'local-and-external', description: 'Use the local research desk; AFA Agent can search Crossref scholarly metadata when the server enables network permission and each search is approved.', target: 'research' },
     { id: 'forge', name: 'AFA Forge', group: 'Development', status: 'local-sandbox', description: 'Draft HTML and preview it in the existing sandboxed scratchpad.', target: 'studio' },
     { id: 'terminal', name: 'AFA Terminal', group: 'Execution', status: 'not-connected', description: 'No shell or remote command execution is enabled. A future terminal requires an authenticated sandbox.' },
     { id: 'files', name: 'AFA Files', group: 'Local tools', status: 'device-local', description: 'Open only files and folders explicitly selected through the browser file picker.', target: 'files' },
@@ -24,7 +24,7 @@
   const WORKFLOWS = [
     { id: 'tensile', name: 'Tensile test analysis', category: 'Mechanical', target: 'engineering', state: 'implemented', detail: 'Calculate engineering stress, strain and secant modulus; save locally or export a report.' },
     { id: 'engineering-calc', name: 'Engineering calculations', category: 'Mechanical', target: 'calculator', state: 'implemented', detail: 'Run local, safe arithmetic and engineering formula calculations.' },
-    { id: 'research', name: 'Technical research sprint', category: 'Research', target: 'research', state: 'implemented', detail: 'Search public research sources and keep working notes on this device.' },
+    { id: 'research', name: 'Technical research sprint', category: 'Research', target: 'research', state: 'implemented', detail: 'Search public research sources and keep working notes locally; optional Crossref agent research requires an explicit network grant and per-search approval.' },
     { id: 'prototype', name: 'Code and prototype', category: 'Development', target: 'studio', state: 'implemented', detail: 'Draft HTML locally and preview it in a sandboxed frame.' },
     { id: 'design', name: 'CAD model design', category: 'CAD', url: 'https://cad.onshape.com', state: 'external', detail: 'Open the Onshape browser CAD service; account and service availability are external.' },
     { id: 'compute-fea', name: 'FEA / simulation workspace', category: 'Simulation', target: 'compute', state: 'planned', detail: 'Remote simulation execution is not connected. Use this as a planning entry only.' },
