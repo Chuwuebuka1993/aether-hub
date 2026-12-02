@@ -440,6 +440,43 @@ export function createRouterServer(options = {}) {
       return json(response, 200, { authenticated: false }, { ...corsHeaders, 'set-cookie': clearCookie() });
     }
 
+    const memoryPath = /^\\/v1\\/memory\\/([a-f0-9-]+)$/.exec(url.pathname);
+    if (url.pathname === '/v1/memory' || memoryPath) {
+      if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
+      if (cookieValue(request.headers.cookie, cookieName) && !originAllowed(origin)) {
+        return json(response, 403, { error: 'An approved Origin is required for cookie sessions.' }, corsHeaders);
+      }
+      if (!memoryStore) return json(response, 503, { error: 'AFA Memory storage is not configured.' }, corsHeaders);
+      const ownerId = principalFor(request);
+      if (request.method === 'GET' && !memoryPath) {
+        const memories = memoryStore.list(ownerId, {
+          query: url.searchParams.get('q') || '',
+          limit: Number(url.searchParams.get('limit')) || 20
+        });
+        return json(response, 200, { memories }, corsHeaders);
+      }
+      if (request.method === 'POST' && !memoryPath) {
+        try {
+          const body = await readRequestBody(request);
+          if (!body || typeof body !== 'object' || Array.isArray(body) ||
+              Object.keys(body).some(key => !['title', 'content', 'tags'].includes(key)) ||
+              !['title', 'content'].every(key => Object.hasOwn(body, key))) {
+            return json(response, 400, { error: 'Memory body must contain title and content, with optional tags only.' }, corsHeaders);
+          }
+          const memory = memoryStore.create({ ownerId, title: body.title, content: body.content, tags: body.tags || [] });
+          return json(response, 201, { memory }, corsHeaders);
+        } catch (error) {
+          return json(response, 400, { error: error.message }, corsHeaders);
+        }
+      }
+      if (request.method === 'DELETE' && memoryPath) {
+        const deleted = memoryStore.delete(memoryPath[1], ownerId);
+        return deleted ? json(response, 200, { deleted: true }, corsHeaders) :
+          json(response, 404, { error: 'Memory not found.' }, corsHeaders);
+      }
+      return json(response, 404, { error: 'Not found.' }, corsHeaders);
+    }
+
     const taskApprovalPath = /^\/v1\/tasks\/([a-f0-9-]+)\/approvals\/([a-f0-9-]+)$/.exec(url.pathname);
     const taskPath = /^\/v1\/tasks(?:\/([a-f0-9-]+)(?:\/(cancel))?)?$/.exec(url.pathname);
     if ((taskPath || taskApprovalPath) && ['GET', 'POST'].includes(request.method)) {
