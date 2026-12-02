@@ -43,7 +43,7 @@ function validateSchema(value, schema, path = 'input') {
 
 function auditRecord(tool, outcome, detail, taskId = null, ownerId = null) {
   return Object.freeze({
-    tool: tool || 'unknown',
+    tool: typeof tool === 'string' ? tool : tool?.name || 'unknown',
     permission: tool?.permission || null,
     outcome,
     ...(typeof taskId === 'string' ? { taskId: taskId.slice(0, 80) } : {}),
