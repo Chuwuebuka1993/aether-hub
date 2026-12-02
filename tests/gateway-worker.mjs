@@ -24,7 +24,7 @@ assert.equal(response.status, 400, 'retired GitHub Models provider is rejected')
 response = await call('/v1/chat/completions', { provider: 'deepseek', model: 'deepseek-flash', messages: [{ role: 'user', content: 'hi' }] }, { DEEPSEEK_API_KEY: 'test-key' });
 assert.equal(response.status, 402, 'paid provider requires explicit paid authorization and gateway enablement');
 
-response = await call('/v1/chat/completions', { provider: 'gemini', model: 'gemini-2.5-flash', messages: [{ role: 'user', content: 'hi' }] });
+response = await call('/v1/chat/completions', { provider: 'gemini', model: 'gemini-2.5-flash', messages: [{ role: 'user', content: 'hi' }] }, { AFA_GEMINI_FREE_MODELS: 'gemini-2.5-flash' });
 assert.equal(response.status, 503, 'unconfigured provider returns a safe unavailable response');
 
 let upstream;
