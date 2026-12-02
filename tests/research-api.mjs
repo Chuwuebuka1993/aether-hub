@@ -42,7 +42,8 @@ const server = createRouterServer({
     AFA_LOGIN_PASSWORD_HASH: passwordHash,
     AFA_ALLOWED_ORIGINS: origin,
     AFA_COOKIE_SECURE: 'false',
-    AFA_RESEARCH_ENABLED: 'true'
+    AFA_RESEARCH_ENABLED: 'true',
+    AFA_RESEARCH_RATE_LIMIT: '3'
   },
   researchFetch,
   agentExecutor: async prompt => ({ content: 'done: ' + prompt })
@@ -88,6 +89,9 @@ try {
   mode = 'large';
   const oversized = await fetch(base + '/v1/research/crossref?query=large%20metadata', { headers: auth });
   assert.equal(oversized.status, 502);
+  const rateLimited = await fetch(base + '/v1/research/crossref?query=one%20more%20query', { headers: auth });
+  assert.equal(rateLimited.status, 429, 'public metadata searches have a bounded per-owner rate limit');
+  assert.equal(calls, 3, 'rate-limited requests do not reach the upstream API');
   const write = await fetch(base + '/v1/research/crossref', { method: 'POST', headers: { ...headers, cookie }, body: '{}' });
   assert.equal(write.status, 404, 'research route is read-only');
 } finally {
