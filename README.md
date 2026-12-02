@@ -70,6 +70,10 @@ The Engineering workspace now includes validated metric calculations for theoret
 
 AFA Terminal now provides a bounded read-only command interface over the authenticated private workspace: `help`, `pwd`, `ls`, `cd`, `cat` and `clear`. It uses only the workspace list/read APIs, bounds displayed output, and rejects unsupported commands. It is not a POSIX shell, does not launch processes, and cannot execute scripts. Directory creation and file modification remain approval-gated AFA Agent operations.
 
+## AFA Research Crossref discovery (v1.8)
+
+AFA Research now searches Crossref's public scholarly metadata API through an authenticated, fixed-destination server route. It returns up to ten bounded publication records with titles, authors, dates, journals, DOI identifiers and HTTPS source links. The query is limited to 200 characters; arbitrary URL fetching is not exposed. arXiv search remains available as an external launcher. Research notes remain local to the browser. This is metadata discovery, not full-text acquisition, systematic-review automation or a claim that a paper is peer reviewed.
+
 ## Deployment
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
