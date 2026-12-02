@@ -28,7 +28,10 @@ const router = createRouterServer({
     AFA_AGENT_TOOL_PERMISSIONS: 'read',
     AFA_WORKSPACE_ROOT: workspaceRoot
   },
-  agentExecutor: async prompt => ({ content: 'AFA local task completed: ' + prompt, provider: 'fixture', model: 'fixture' })
+  agentExecutor: async prompt => ({ content: 'AFA local task completed: ' + prompt, provider: 'fixture', model: 'fixture' }),
+  researchFetch: async () => new Response(JSON.stringify({ message: { items: [{
+    DOI: '10.1234/local-research', title: ['Local gateway research result'], URL: 'https://doi.org/10.1234/local-research'
+  }] } }), { status: 200, headers: { 'content-type': 'application/json' } })
 });
 await new Promise(resolve => router.listen(0, '127.0.0.1', resolve));
 const gateway = createLocalGatewayServer({
@@ -56,6 +59,12 @@ try {
   });
   assert.equal(workspaceRead.status, 200);
   assert.equal((await workspaceRead.json()).content, 'workspace file reached through local gateway');
+
+  const research = await fetch(base + '/v1/research/crossref?query=materials', {
+    headers: { origin: base, cookie }
+  });
+  assert.equal(research.status, 200);
+  assert.equal((await research.json()).items[0].title, 'Local gateway research result');
 
   const created = await fetch(base + '/v1/tasks', {
     method: 'POST', headers: { ...headers, cookie },
