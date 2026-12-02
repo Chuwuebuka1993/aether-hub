@@ -1,6 +1,7 @@
 name: AFA HUB OS verification
 # Includes privacy, persistence, audit, workspace and integration security suites.
 # Audit store regression coverage is included in this branch.
+# Registry audit events persist only sanitized tool identifiers.
 
 on:
   push:
