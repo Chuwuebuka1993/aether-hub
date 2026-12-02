@@ -1,4 +1,5 @@
 const PROVIDERS = {
+  'cloudflare-ai': { tier: 'free', transport: 'binding' },
   gemini: { tier: 'free', key: 'GEMINI_API_KEY', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' },
   openrouter: { tier: 'free', key: 'OPENROUTER_API_KEY', url: 'https://openrouter.ai/api/v1/chat/completions' },
   deepseek: { tier: 'paid', key: 'DEEPSEEK_API_KEY', url: 'https://api.deepseek.com/chat/completions' },
@@ -50,7 +51,7 @@ async function handle(request, env) {
   if (!secureEqual(supplied, expected)) return json({ error: 'Unauthorized' }, 401, origin);
   if (url.pathname === '/v1/providers') {
     const status = {};
-    for (const [id, provider] of Object.entries(PROVIDERS)) status[id] = { configured: Boolean(env[provider.key]), tier: provider.tier };
+    for (const [id, provider] of Object.entries(PROVIDERS)) status[id] = { configured: id === 'cloudflare-ai' ? Boolean(env.AI) && Boolean(env.AFA_CLOUDFLARE_FREE_MODELS) : Boolean(env[provider.key]), tier: provider.tier };
     status.ollama = { configured: false, tier: 'free', transport: 'browser-local' };
     status.githubModels = { configured: false, tier: 'unavailable', reason: 'GitHub Models was retired on 30 July 2026.' };
     return json({ providers: status }, 200, origin);
@@ -74,6 +75,20 @@ async function handle(request, env) {
   }
   if (provider.tier === 'paid' && !(env.AFA_PAID_ENABLED === 'true' && body.paidApproved === true)) {
     return json({ error: 'Paid provider requires AFA_PAID_ENABLED=true and explicit per-task paidApproved=true.' }, 402, origin);
+  }
+  if (providerId === 'cloudflare-ai') {
+    const allowed = String(env.AFA_CLOUDFLARE_FREE_MODELS || '').split(',').map((item) => item.trim()).filter(Boolean);
+    if (!allowed.includes(body.model)) return json({ error: 'Cloudflare AI model is not in AFA_CLOUDFLARE_FREE_MODELS.' }, 400, origin);
+    if (!env.AI || typeof env.AI.run !== 'function') return json({ error: 'Cloudflare Workers AI binding is not attached to this Worker.' }, 503, origin);
+    let inference;
+    try {
+      inference = await env.AI.run(body.model, { messages: body.messages, max_tokens: Math.min(Math.max(Number(body.max_tokens) || 2048, 1), 4096) });
+    } catch {
+      return json({ error: 'Cloudflare Workers AI is unavailable or its free daily allocation is exhausted.', retryable: true }, 503, origin);
+    }
+    const content = inference && (typeof inference.response === 'string' ? inference.response : inference.choices && inference.choices[0] && inference.choices[0].message && inference.choices[0].message.content) || '';
+    if (!content) return json({ error: 'Cloudflare Workers AI returned an empty or unsupported response.', retryable: true }, 502, origin);
+    return json({ id: null, provider: providerId, model: body.model, choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }], usage: inference.usage || null }, 200, origin);
   }
   const apiKey = env[provider.key];
   if (!apiKey) return json({ error: 'Provider is not configured on the gateway.' }, 503, origin);
