@@ -55,4 +55,17 @@ const ctx = { waitUntil() {} };
   assert.equal(response.status, 503, 'proxy rejects non-TLS router origins');
 }
 
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/tasks/123e4567-e89b-12d3-a456-426614174000', {
+    headers: { origin: 'https://hub.example' }
+  }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(response.status, 200, 'valid agent task detail routes are proxied');
+  assert.equal(captured.url, 'https://router.internal.example/v1/tasks/123e4567-e89b-12d3-a456-426614174000');
+}
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/tasks/not-a-task-id', {
+    headers: { origin: 'https://hub.example' }
+  }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(response.status, 404, 'invalid task identifiers are not proxied');
+}
 console.log('AFA same-origin API proxy tests passed');
