@@ -47,3 +47,4 @@ jobs:
           node tests/machining-calculators.mjs
           node tests/research-api.mjs
           node tests/memory-store.mjs
+          node tests/memory-api.mjs
