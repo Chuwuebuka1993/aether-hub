@@ -133,6 +133,7 @@ export function createToolRegistry(options = {}) {
     try {
       const result = await tool.handler(structuredClone(input), Object.freeze({
         taskId: typeof context.taskId === 'string' ? context.taskId : null,
+        ownerId: typeof context.ownerId === 'string' ? context.ownerId : 'default',
         signal: context.signal instanceof AbortSignal ? context.signal : undefined
       }));
       record(auditRecord(tool, 'succeeded', null, context.taskId));
