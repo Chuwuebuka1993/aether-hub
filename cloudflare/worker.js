@@ -30,7 +30,6 @@ export default {
       headers.set('Content-Type', types[file]);
       headers.set('Cache-Control', file === 'index.html' ? 'public, max-age=60' : 'public, max-age=300');
       headers.set('X-Content-Type-Options', 'nosniff');
-      headers.set('Content-Security-Policy', "default-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; frame-src 'self' https: data: blob:");
       headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
       response = new Response(upstream.body, { status: 200, headers });
