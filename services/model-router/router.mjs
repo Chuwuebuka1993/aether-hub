@@ -386,7 +386,7 @@ export function createRouterServer(options = {}) {
       corsHeaders['access-control-allow-origin'] = origin;
       corsHeaders.vary = 'Origin';
       corsHeaders['access-control-allow-headers'] = 'authorization,content-type';
-      corsHeaders['access-control-allow-methods'] = 'GET,POST,OPTIONS';
+      corsHeaders['access-control-allow-methods'] = 'GET,POST,DELETE,OPTIONS';
       corsHeaders['access-control-allow-credentials'] = 'true';
     }
     if (request.method === 'OPTIONS') {
