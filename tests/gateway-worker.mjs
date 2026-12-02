@@ -44,4 +44,12 @@ response = await call('/v1/chat/completions', { provider: 'deepseek', model: 'de
 assert.equal(response.status, 200, 'paid provider works only when both gateway and task approvals are present');
 assert.match(paidUpstream.url, /api\\.deepseek\\.com/);
 
+let cloudflareCalls = 0;
+response = await call('/v1/chat/completions', { provider: 'cloudflare-ai', model: '@cf/meta/llama-3.2-3b-instruct', messages: [{ role: 'user', content: 'hi' }] }, {
+  AFA_CLOUDFLARE_FREE_MODELS: '@cf/meta/llama-3.2-3b-instruct',
+  AI: { run: async (model, input) => { cloudflareCalls++; return { response: 'Cloudflare AI response' }; } }
+});
+assert.equal(response.status, 200, 'Cloudflare Workers AI binding is available as a free-tier provider');
+assert.equal(cloudflareCalls, 1);
+
 console.log('AFA gateway worker tests passed');
