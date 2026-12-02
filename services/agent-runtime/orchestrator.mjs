@@ -34,7 +34,8 @@ function validateProposal(proposal, availableTools, remainingCalls) {
         ids.has(call.id) || typeof call.name !== 'string' ||
         !/^[a-z][a-z0-9.-]{1,63}$/.test(call.name) ||
         !availableTools.has(call.name) ||
-        !call.arguments || typeof call.arguments !== 'object' || Array.isArray(call.arguments)) {
+        !call.arguments || typeof call.arguments !== 'object' || Array.isArray(call.arguments) ||
+        (Object.getPrototypeOf(call.arguments) !== Object.prototype && Object.getPrototypeOf(call.arguments) !== null)) {
       throw protocolError('tool call is invalid, duplicated, or references an unavailable tool.');
     }
     ids.add(call.id);
