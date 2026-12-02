@@ -257,7 +257,8 @@ export function createRouterServer(options = {}) {
   if (typeof token !== 'string' || token.length < 32) {
     throw new Error('AFA_ROUTER_TOKEN must be configured with at least 32 characters.');
   }
-  providerConfig(env); // Fail fast on malformed provider URLs before accepting requests.\n  const allowedOrigins = new Set(String(env.AFA_ALLOWED_ORIGINS || '').split(',').map(item => item.trim()).filter(Boolean));
+  providerConfig(env); // Fail fast on malformed provider URLs before accepting requests.
+  const allowedOrigins = new Set(String(env.AFA_ALLOWED_ORIGINS || '').split(',').map(item => item.trim()).filter(Boolean));
   const rateState = new Map();
 
   return createServer(async (request, response) => {
