@@ -62,8 +62,8 @@ const tools = [{ name: 'workspace.read', description: 'Read a text file.', permi
 {
   let calls = 0;
   const execute = createAgentOrchestrator({
-    tools, maxSteps: 2,
-    plan: async () => ({ type: 'tool_calls', toolCalls: [{ id: 'loop', name: 'workspace.read', arguments: { path: 'a' } }] })
+    tools, maxSteps: 3,
+    plan: async ({ step }) => ({ type: 'tool_calls', toolCalls: [{ id: 'loop-' + step, name: 'workspace.read', arguments: { path: 'a' } }] })
   });
   await assert.rejects(execute('loop forever', { signal: new AbortController().signal, requestTool: async () => { calls++; return 'x'; } }), /step limit/i);
   assert.equal(calls, 2);
