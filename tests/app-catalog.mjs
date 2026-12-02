@@ -21,7 +21,7 @@ for (const app of apps) {
 }
 
 const byId = Object.fromEntries(apps.map(app => [app.id, app]));
-assert.equal(byId.ai.target, 'models', 'AFA AI opens the authenticated model workspace');
+assert.equal(byId.ai.target, 'ai', 'AFA AI opens its authenticated chat workspace');
 assert.equal(byId.ai.status, 'connected', 'AFA AI exposes the authenticated model-router workspace');
 assert.equal(byId.research.target, 'research', 'AFA Research reuses the existing local research desk');
 assert.equal(byId.forge.target, 'studio', 'AFA Forge reuses the existing sandboxed scratchpad');
