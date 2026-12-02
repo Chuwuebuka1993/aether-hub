@@ -124,7 +124,7 @@ export async function createWorkspaceTools(options = {}) {
   return [
     {
       name: 'workspace.list',
-      description: 'List files and directories inside the private AFA workspace, including each entry's type.',
+      description: "List files and directories inside the private AFA workspace, including each entry's type.",
       permission: 'read',
       schema: { type: 'object', properties: { path: { type: 'string', maxLength: 512 } }, required: [], additionalProperties: false },
       approvalSummary: ({ path }) => 'List workspace directory: ' + (path || '/'),
