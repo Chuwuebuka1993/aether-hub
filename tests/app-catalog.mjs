@@ -39,6 +39,9 @@ assert.match(html, /\['terminal','AFA Terminal'/, 'AFA Terminal is available fro
 assert.match(html, /\['browser','AFA Browser'/, 'AFA Browser is available from the desktop launcher');
 assert.match(html, /\['settings','AFA Settings'/, 'AFA Settings is available from the desktop launcher');
 assert.match(html, /if\(id==='agent'\)/, 'AFA Agent workspace is mounted in the desktop shell');
+assert.match(html, /aiProviderHealth/, 'AFA AI exposes an authenticated provider health check');
+assert.match(html, /v1\/providers\/health/, 'AFA AI reads provider health from the same-origin API');
+assert.match(html, /configured-not-probed|approval-gated|reachable|unreachable/, 'provider health labels distinguish observed reachability from configuration');
 assert.match(html, /\.\/v1\/tasks/, 'AFA Agent uses the same-origin task API');
 assert.match(html, /agentAllowWrite/, 'AFA Agent exposes a per-task write grant');
 assert.match(html, /approvals\//, 'AFA Agent exposes explicit write approval actions');
