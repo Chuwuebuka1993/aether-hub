@@ -39,5 +39,5 @@ assert.ok(core.workflows().length >= 10, 'engineering workflow catalog is popula
 assert.ok(core.workflows().some(item => item.id === 'linux-workstation' && item.state === 'planned'));
 assert.ok(core.workflows().some(item => item.id === 'windows-desktop' && item.state === 'planned'));
 assert.ok(core.workflows().some(item => item.id === 'browser-agent' && item.state === 'planned'));
-assert.ok(core.apps().some(app => app.id === 'compute'), 'compute launchers remain discoverable');
+assert.ok(core.apps().some(app => app.id === 'cloud' && app.target === 'compute'), 'AFA Cloud keeps the existing Compute Fabric launcher reachable');
 console.log('AFA HUB integration tests passed');
