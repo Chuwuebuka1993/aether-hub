@@ -140,7 +140,7 @@
       if (!cfg.gatewayUrl || !cfg.gatewayToken) { byId('afaConnectionStatus').textContent = 'Enter the gateway URL and access token first.'; return; }
       byId('afaConnectionStatus').textContent = 'Checking authenticated gateway…';
       try {
-        const response = await root.fetch(cfg.gatewayUrl.replace(/\\/+$/, '') + '/v1/providers', { headers: { authorization: 'Bearer ' + cfg.gatewayToken } });
+        const response = await root.fetch(cfg.gatewayUrl.replace(/\/+$/, '') + '/v1/providers', { headers: { authorization: 'Bearer ' + cfg.gatewayToken } });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Gateway check failed (' + response.status + ')');
         const ready = Object.entries(data.providers || {}).filter(([, value]) => value.configured).map(([id]) => id);
