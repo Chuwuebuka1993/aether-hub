@@ -34,7 +34,7 @@ assert.equal(byId.agent.target, 'agent', 'AFA Agent opens the integrated task wo
 assert.equal(byId.memory.target, 'memory', 'AFA Memory opens the persistent account memory workspace');
 assert.equal(byId.memory.status, 'integrated', 'AFA Memory is wired to the authenticated memory API');
 assert.match(source, /function renderMemory/, 'AFA Memory has a dedicated workspace renderer');
-assert.match(source, /id === 'memory'\) renderMemory/, 'AFA Memory is mounted by the desktop workspace controller');
+assert.ok(source.includes("if (id === 'memory') renderMemory(element);"), 'AFA Memory is mounted by the desktop workspace controller');
 assert.ok(source.includes('./v1/memory'), 'AFA Memory uses the same-origin persistent memory API');
 
 assert.match(html, /\['ai','AFA AI'/, 'AFA AI is available from the desktop launcher');
