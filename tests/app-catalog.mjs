@@ -72,6 +72,9 @@ assert.ok(html.includes('URL.createObjectURL(blob)') && html.includes('new Blob(
 assert.match(html, /read-only|Writes require AFA Agent approval/i, 'AFA Files does not bypass Agent write approvals');
 assert.match(html, /if\(id==='settings'\)/, 'local-first settings explain storage and network boundaries');
 assert.match(html, /machCalculate/, 'AFA Engineering exposes machining calculations');
+assert.match(html, /tensileSeriesData/, 'AFA Engineering accepts a tensile stress-strain measurement series');
+assert.match(html, /AFAEngineeringTensile/, 'AFA Engineering uses the tested tensile analysis module');
+assert.match(html, /tensileSeriesExport/, 'AFA Engineering exports tensile results as CSV');
 assert.match(html, /AFAEngineeringMachining/, 'AFA Engineering uses the tested machining formula module');
 assert.match(html, /services\/engineering\/machining\.mjs/, 'machining module is loaded as a static asset');
 assert.match(html, /authenticated AFA AI|AFA AI service/, 'settings accurately describe the connected authenticated model service');
