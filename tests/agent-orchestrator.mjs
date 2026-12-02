@@ -76,4 +76,19 @@ const tools = [{ name: 'workspace.read', description: 'Read a text file.', permi
   await assert.rejects(execute('cancelled', { signal: controller.signal, requestTool: async () => 'never' }), /cancel/i);
 }
 
+
+{
+  const execute = createAgentOrchestrator({
+    tools, maxSteps: 3,
+    plan: async ({ history }) => history.length
+      ? { type: 'final', content: 'received bounded result' }
+      : { type: 'tool_calls', toolCalls: [{ id: 'large-result', name: 'workspace.read', arguments: { path: 'large.txt' } }] }
+  });
+  const result = await execute('bound result size', {
+    signal: new AbortController().signal,
+    requestTool: async () => 'x'.repeat(20_000)
+  });
+  assert.equal(result.content, 'received bounded result');
+}
+
 console.log('AFA intelligence orchestrator protocol tests passed');
