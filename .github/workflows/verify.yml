@@ -27,3 +27,4 @@ jobs:
           node tests/hub-config.mjs
           node tests/provider-client.mjs
           node tests/gateway-worker.mjs
+          node tests/cloudflare-worker.mjs
