@@ -74,6 +74,12 @@ AFA Terminal now provides a bounded read-only command interface over the authent
 
 AFA Research now searches Crossref's public scholarly metadata API through an authenticated, fixed-destination server route. It returns up to ten bounded publication records with titles, authors, dates, journals, DOI identifiers and HTTPS source links. The query is limited to 200 characters and ten requests per minute per authenticated principal by default; arbitrary URL fetching is not exposed. arXiv search remains available as an external launcher. Research notes remain local to the browser. This is metadata discovery, not full-text acquisition, systematic-review automation or a claim that a paper is peer reviewed.
 
+## AFA Memory private server sync (v1.9)
+
+AFA Memory remains device-local by default. The owner can explicitly sync the notebook to a private SQLite store on the configured AFA router. Only the authenticated primary owner account can access it; service-token clients are denied. Notes are bounded, owner-scoped and stored in a service-owned directory (0700) with a database file (0600). Server copies are **not end-to-end encrypted** and are stored as plaintext in SQLite. Do not sync passwords, credentials or other secrets. Use the Delete server copy control when the remote copy is no longer needed; device-local notes remain separate.
+
+Set AFA_MEMORY_ENABLED=false to disable server memory storage. AFA_MEMORY_DB_PATH selects the database file. The local launcher defaults it to $HOME/.local/share/afa/afa-memory.sqlite, outside the Git repository.
+
 ## Deployment
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
