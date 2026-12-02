@@ -41,3 +41,4 @@ jobs:
           node tests/tool-runtime.mjs
           node tests/workspace-hardening.mjs
           node tests/local-gateway.mjs
+          node tests/local-gateway-router-e2e.mjs
