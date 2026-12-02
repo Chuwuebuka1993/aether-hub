@@ -22,10 +22,7 @@ function publicTask(task) {
   };
 }
 
-function addEvent(task, type, detail) {
-  task.events.push({ type, at: new Date().toISOString(), ...(detail ? { detail } : {}) });
-  if (task.events.length > MAX_EVENTS) task.events.splice(0, task.events.length - MAX_EVENTS);
-}
+
 
 export function createAgentRuntime(options = {}) {
   const executor = options.executor;
@@ -41,10 +38,69 @@ export function createAgentRuntime(options = {}) {
   const concurrency = Math.floor(Math.max(1, Math.min(4, Number(options.concurrency) || 1)));
   const maxTasks = Math.floor(Math.max(1, Math.min(500, Number(options.maxTasks) || 100)));
   const approvalTimeoutMs = Math.floor(Math.max(10, Math.min(15 * 60_000, Number(options.approvalTimeoutMs) || 5 * 60_000)));
+  const store = options.store || null;
+  if (store && (typeof store.save !== 'function' || typeof store.getAll !== 'function' || typeof store.delete !== 'function')) {
+    throw new TypeError('Agent task store must provide save, getAll and delete methods.');
+  }
+  let storageFailure = null;
+  function persist(task) {
+    if (!store) return;
+    try {
+      store.save({
+        id: task.id, ownerId: task.ownerId, prompt: task.prompt, status: task.status,
+        createdAt: task.createdAt, startedAt: task.startedAt, completedAt: task.completedAt,
+        updatedAt: new Date().toISOString(), result: task.result, error: task.error,
+        pendingApproval: task.pendingApproval ? { ...task.pendingApproval } : null,
+        permissions: [...task.permissions], events: task.events.map(event => ({ ...event }))
+      });
+    } catch (error) {
+      storageFailure = error;
+    }
+  }
+  function addEvent(task, type, detail) {
+    task.events.push({ type, at: new Date().toISOString(), ...(detail ? { detail } : {}) });
+    if (task.events.length > MAX_EVENTS) task.events.splice(0, task.events.length - MAX_EVENTS);
+    persist(task);
+  }
   const tasks = new Map();
   const queue = [];
   const active = new Set();
   let scheduled = false;
+
+  if (store) {
+    const recovered = store.getAll();
+    for (const record of recovered) {
+      if (!record || typeof record.id !== 'string' || typeof record.ownerId !== 'string' ||
+          typeof record.prompt !== 'string' || !Array.isArray(record.permissions) || !Array.isArray(record.events)) {
+        throw new Error('Durable task database contains an invalid record; runtime startup stopped.');
+      }
+      const task = {
+        id: record.id, ownerId: record.ownerId, prompt: record.prompt,
+        status: record.status, createdAt: record.createdAt, startedAt: record.startedAt || null,
+        completedAt: record.completedAt || null, result: record.result || null, error: record.error || null,
+        pendingApproval: null, permissions: [...record.permissions],
+        approvalResolver: null, approvalCleanup: null, events: Array.isArray(record.events) ? record.events.slice(-MAX_EVENTS) : [],
+        controller: null
+      };
+      if (task.status === 'queued') {
+        addEvent(task, 'task.recovered', 'Queued task restored after service restart.');
+        queue.push(task.id);
+      } else if (!TERMINAL.has(task.status)) {
+        task.status = 'failed';
+        task.completedAt = new Date().toISOString();
+        task.error = 'Task interrupted by service restart; it was not replayed to avoid duplicate side effects.';
+        task.pendingApproval = null;
+        addEvent(task, 'task.interrupted', 'In-flight work and approvals are not resumed after restart.');
+      }
+      tasks.set(task.id, task);
+    }
+    while (tasks.size > maxTasks) {
+      const oldest = tasks.keys().next().value;
+      tasks.delete(oldest);
+      store.delete(oldest);
+    }
+    if (queue.length) schedule();
+  }
 
   function schedule() {
     if (scheduled) return;
@@ -194,7 +250,9 @@ export function createAgentRuntime(options = {}) {
     }
   }
 
-  function create(input = {}) {
+  function create(input = {}, ownerId = 'default') {
+    if (storageFailure) throw new Error('Agent task persistence is unavailable.');
+    if (typeof ownerId !== 'string' || !/^[a-zA-Z0-9:_-]{1,128}$/.test(ownerId)) throw new Error('Task owner identity is invalid.');
     if (typeof input.prompt !== 'string' || !input.prompt.trim() || input.prompt.trim().length > MAX_PROMPT_CHARS) {
       throw new Error('A task prompt is required and must be no longer than 12000 characters.');
     }
@@ -214,6 +272,7 @@ export function createAgentRuntime(options = {}) {
     }
     const task = {
       id: randomUUID(),
+      ownerId,
       prompt: input.prompt.trim(),
       status: 'queued',
       createdAt: new Date().toISOString(),
@@ -229,23 +288,25 @@ export function createAgentRuntime(options = {}) {
       controller: null
     };
     addEvent(task, 'task.queued');
+    if (storageFailure) throw new Error('Agent task could not be persisted.');
     tasks.set(task.id, task);
     queue.push(task.id);
     schedule();
     return publicTask(task);
   }
 
-  function get(id) {
+  function get(id, ownerId = 'default') {
     const task = tasks.get(id);
-    return task ? publicTask(task) : null;
+    return task && task.ownerId === ownerId ? publicTask(task) : null;
   }
 
-  function list() {
-    return [...tasks.values()].map(publicTask).reverse();
+  function list(ownerId = 'default') {
+    return [...tasks.values()].filter(task => task.ownerId === ownerId).map(publicTask).reverse();
   }
 
-  function approveTool(id, approvalId, approved) {
+  function approveTool(id, approvalId, approved, ownerId = 'default') {
     const task = tasks.get(id);
+    if (task && task.ownerId !== ownerId) return null;
     if (!task || task.status !== 'awaiting_approval' || !task.pendingApproval ||
         task.pendingApproval.id !== approvalId || typeof approved !== 'boolean' ||
         typeof task.approvalResolver !== 'function') return null;
@@ -254,8 +315,9 @@ export function createAgentRuntime(options = {}) {
     return publicTask(task);
   }
 
-  function cancel(id) {
+  function cancel(id, ownerId = 'default') {
     const task = tasks.get(id);
+    if (task && task.ownerId !== ownerId) return null;
     if (!task) return null;
     if (TERMINAL.has(task.status) || task.status === 'cancelling') return publicTask(task);
     if (task.status === 'queued') {
