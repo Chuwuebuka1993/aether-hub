@@ -99,7 +99,7 @@ export function createResearchTools(options = {}) {
     approvalSummary: ({ query, limit }) => 'Search arXiv preprints for: ' + query.trim().slice(0, 120) + ' (up to ' + (limit || 5) + ' results)',
     handler: async ({ query, limit = 5 }, context) => {
       if (typeof query !== 'string' || query.trim().length < 2 || query.trim().length > 120 ||
-          !/^[a-zA-Z0-9\\s-]+$/.test(query.trim())) {
+          !/^[a-zA-Z0-9\s-]+$/.test(query.trim())) {
         throw new Error('arXiv query must use 2–120 letters, numbers, spaces or hyphens.');
       }
       const rows = Math.max(1, Math.min(10, Math.floor(Number(limit) || 5)));
@@ -133,23 +133,23 @@ export function createResearchTools(options = {}) {
           const code = Number.parseInt(hex, 16);
           return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
         })
-        .replace(/&#(\\d+);/g, (_, decimal) => {
+        .replace(/&#(\d+);/g, (_, decimal) => {
           const code = Number(decimal);
           return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
         })
         .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
         .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-        .replace(/\\s+/g, ' ').trim();
+        .replace(/\s+/g, ' ').trim();
       const tag = (block, name) => {
-        const match = new RegExp('<' + name + '(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</' + name + '>', 'i').exec(block);
+        const match = new RegExp('<' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + name + '>', 'i').exec(block);
         return match ? decode(match[1]) : '';
       };
-      const entries = [...raw.matchAll(/<entry(?:\\s[^>]*)?>([\\\\s\\\\S]*?)</entry>/gi)].slice(0, rows);
+      const entries = [...raw.matchAll(/<entry(?:\s[^>]*)?>([\s\S]*?)<\/entry>/gi)].slice(0, rows);
       const items = entries.map(match => {
         const block = match[1];
         const id = tag(block, 'id');
         const published = tag(block, 'published').slice(0, 10);
-        const authors = [...block.matchAll(/<author(?:\\s[^>]*)?>[\\\\s\\\\S]*?<name(?:\\s[^>]*)?>([\\\\s\\\\S]*?)</name>[\\\\s\\\\S]*?</author>/gi)]
+        const authors = [...block.matchAll(/<author(?:\s[^>]*)?>[\s\S]*?<name(?:\s[^>]*)?>([\s\S]*?)<\/name>[\s\S]*?<\/author>/gi)]
           .slice(0, 8).map(author => decode(author[1]).slice(0, 100));
         return {
           title: tag(block, 'title').slice(0, 300),
