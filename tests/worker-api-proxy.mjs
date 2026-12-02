@@ -83,4 +83,21 @@ const ctx = { waitUntil() {} };
   assert.equal(response.status, 404, 'malformed approval identifiers are not proxied');
 }
 
+
+{
+  const memoryId = '123e4567-e89b-12d3-a456-426614174000';
+  const response = await worker.fetch(new Request('https://hub.example/v1/memory/' + memoryId, {
+    method: 'DELETE', headers: { origin: 'https://hub.example' }
+  }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(response.status, 200, 'memory delete routes are proxied through the explicit allowlist');
+  assert.equal(captured.url, 'https://router.internal.example/v1/memory/' + memoryId);
+  assert.equal(captured.method, 'DELETE');
+}
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/memory/not-a-memory-id', {
+    method: 'DELETE', headers: { origin: 'https://hub.example' }
+  }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(response.status, 404, 'malformed memory identifiers are not proxied');
+}
+
 console.log('AFA same-origin API proxy tests passed');
