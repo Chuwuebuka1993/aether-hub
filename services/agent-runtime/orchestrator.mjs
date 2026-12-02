@@ -77,6 +77,7 @@ export function createAgentOrchestrator(options = {}) {
       throw new TypeError('Agent orchestrator execution context is incomplete.');
     }
     const history = [];
+    const seenCallIds = new Set();
     let toolCallCount = 0;
     for (let step = 1; step <= maxSteps; step++) {
       if (context.signal.aborted) throw new Error('Agent task cancelled.');
@@ -90,7 +91,7 @@ export function createAgentOrchestrator(options = {}) {
       if (context.signal.aborted) throw new Error('Agent task cancelled.');
       const validated = validateProposal(proposal, availableTools, maxToolCalls - toolCallCount);
       if (validated.type === 'final') {
-        return { content: validated.content, ...(typeof proposal.provider === 'string' ? { provider: proposal.provider.slice(0, 40) } : {}), ...(typeof proposal.model === 'string' ? { model: proposal.model.slice(0, 100) } : {}) };
+        return { content: validated.content };
       }
       if (step === maxSteps) throw new Error('Agent orchestrator step limit reached before executing an unfinishable tool batch.');
       for (const call of validated.toolCalls) {
