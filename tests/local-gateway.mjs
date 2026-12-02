@@ -12,6 +12,11 @@ const upstream = createServer((req, res) => {
     res.end(JSON.stringify({ authenticated: true, origin: req.headers.origin, cookie: req.headers.cookie, authorization: req.headers.authorization || null }));
     return;
   }
+  if (req.url.startsWith('/v1/audit')) {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ events: [] }));
+    return;
+  }
   if (req.url.startsWith('/v1/memory/notes')) {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ notes: [] }));
