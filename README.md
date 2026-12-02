@@ -36,7 +36,7 @@ See [`services/model-router/README.md`](services/model-router/README.md) for env
 
 ## Agent runtime and structured tool orchestration (v0.9)
 
-The authenticated task API supports task creation, listing, status inspection, cancellation and explicit approval of write actions. Tasks default to read permission; write permission must be granted per task and every write still pauses for a separate approval. Optional workspace list/read/write tools are confined to the operator-configured `AFA_WORKSPACE_ROOT`. No shell, arbitrary code execution, browser automation, network research, or external submission tools are exposed.
+The authenticated task API supports task creation, listing, status inspection, cancellation and explicit approval of write actions. Tasks default to read permission; write permission must be granted per task and every write still pauses for a separate approval. Optional workspace list/read/write tools are confined to the operator-configured `AFA_WORKSPACE_ROOT`. No shell, arbitrary code execution, browser automation or external submission tools are exposed. An optional allowlisted Crossref scholarly search tool can be enabled by the server operator; it requires a per-task network grant and a separate approval for every search. Arbitrary URLs and general web crawling are not available.
 
 The default agent executor uses Ollama's native structured tool-call format. AFA validates each proposal against the registered tool catalogue, rejects malformed or unknown calls, enforces planner step/call/context budgets, and returns bounded tool results for the next planning turn. Only local Ollama is used for agent planning; Gemini and DeepSeek are not silently used as fallbacks. Models without reliable native tool-call support fail closed. The direct chat API remains text-only.
 
@@ -53,6 +53,8 @@ The AFA Models panel is explicitly a local policy preview. It does not override 
 AFA Memory is now an authenticated server-backed workspace, separate from device-local Notes. It supports owner-scoped search, saving and deletion through the same-origin API. The agent tool catalogue exposes `memory.search` (read permission), `memory.save` and `memory.delete` (write permission plus explicit per-action approval). Memory records are stored in a private SQLite database, capped at 500 records per principal and 20,000 characters per record. The default database path is `./data/afa-memory.sqlite`, configurable through `AFA_MEMORY_DB_PATH`.
 
 This remains a single-owner login system with a separate service-token namespace, not multi-account registration. The memory UI and backend are integrated in this development branch but are not deployed.
+
+The optional `research.crossref.search` tool is available only when the service operator adds `network` to `AFA_AGENT_TOOL_PERMISSIONS` (for example `read,write,network`). The Agent UI discovers this capability before enabling its network checkbox. The task must request `network`, and every Crossref request pauses for a separate approval. This tool searches Crossref scholarly metadata only; it is not a general browser or arbitrary web-fetch tool.
 
 ## Deployment
 
