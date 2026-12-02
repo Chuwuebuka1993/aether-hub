@@ -18,7 +18,7 @@
     { id: 'cloud', name: 'AFA Cloud', group: 'Infrastructure', status: 'launchers-only', description: 'Open Colab and Kaggle launch pages. No VM, GPU or paid compute is provisioned.', target: 'compute' },
     { id: 'engineering', name: 'AFA Engineering', group: 'Engineering', status: 'implemented-local', description: 'Run tensile-test and metric machining calculations for spindle speed, turning/milling feed, tap-drill estimates and material-removal rate.', target: 'engineering' },
     { id: 'browser', name: 'AFA Browser', group: 'Research', status: 'external-launcher', description: 'Open the system browser through a public search page. Managed browsing and automation are not connected.', url: 'https://www.google.com' },
-    { id: 'memory', name: 'AFA Memory', group: 'Local tools', status: 'device-local', description: 'Use device-local notes. This is not cloud memory or cross-device synchronization.', target: 'notes' },
+    { id: 'memory', name: 'AFA Memory', group: 'Intelligence', status: 'integrated', description: 'Device-local notebook by default with explicit opt-in owner-only SQLite server sync. Server copies are not end-to-end encrypted.', target: 'notes' },
     { id: 'settings', name: 'AFA Settings', group: 'System', status: 'local-info', description: 'Review this shell\'s current local-first boundaries. Account, sync and remote policy settings are not connected.' }
   ];
   const WORKFLOWS = [
