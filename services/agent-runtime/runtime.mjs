@@ -101,11 +101,11 @@ export function createAgentRuntime(options = {}) {
         task.approvalResolver = null;
         task.pendingApproval = null;
         if (signal.aborted) return reject(new Error('Task cancelled.'));
+        task.status = 'running';
         if (!approved) {
           addEvent(task, 'tool.approval_denied', preview.name);
           return reject(new Error('Tool approval was denied.'));
         }
-        task.status = 'running';
         addEvent(task, 'tool.approved', preview.name);
         resolve();
       };
