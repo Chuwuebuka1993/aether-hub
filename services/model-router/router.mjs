@@ -408,7 +408,7 @@ export function createRouterServer(options = {}) {
     }
 
     const taskApprovalPath = /^\/v1\/tasks\/([a-f0-9-]+)\/approvals\/([a-f0-9-]+)$/.exec(url.pathname);\n    const taskPath = /^\/v1\/tasks(?:\/([a-f0-9-]+)(?:\/(cancel))?)?$/.exec(url.pathname);
-    if (taskPath && ['GET', 'POST'].includes(request.method)) {
+    if ((taskPath || taskApprovalPath) && ['GET', 'POST'].includes(request.method)) {
       if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
       if (cookieValue(request.headers.cookie, cookieName) && !originAllowed(origin)) {
         return json(response, 403, { error: 'An approved Origin is required for cookie sessions.' }, corsHeaders);
