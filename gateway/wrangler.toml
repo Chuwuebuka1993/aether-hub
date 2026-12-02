@@ -1,0 +1,7 @@
+name = "afa-model-gateway"
+main = "worker.js"
+compatibility_date = "2026-12-02"
+workers_dev = true
+
+[ai]
+binding = "AI"
