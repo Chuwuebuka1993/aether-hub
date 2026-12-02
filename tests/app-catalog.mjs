@@ -41,7 +41,8 @@ assert.match(html, /\['settings','AFA Settings'/, 'AFA Settings is available fro
 assert.match(html, /if\(id==='agent'\)/, 'AFA Agent workspace is mounted in the desktop shell');
 assert.match(html, /aiProviderHealth/, 'AFA AI exposes an authenticated provider health check');
 assert.match(html, /v1\/providers\/health/, 'AFA AI reads provider health from the same-origin API');
-assert.match(html, /configured-not-probed|approval-gated|reachable|unreachable/, 'provider health labels distinguish observed reachability from configuration');
+assert.match(html, /provider\.health/, 'provider health is rendered from the backend health field');
+assert.match(html, /provider\.enabled/, 'provider activation state is displayed separately from observed health');
 assert.match(html, /\.\/v1\/tasks/, 'AFA Agent uses the same-origin task API');
 assert.match(html, /agentAllowWrite/, 'AFA Agent exposes a per-task write grant');
 assert.match(html, /approvals\//, 'AFA Agent exposes explicit write approval actions');
