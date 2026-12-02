@@ -22,14 +22,14 @@ for (const app of apps) {
 
 const byId = Object.fromEntries(apps.map(app => [app.id, app]));
 assert.equal(byId.ai.target, 'ai', 'AFA AI opens its authenticated chat workspace');
-assert.equal(byId.ai.status, 'connected', 'AFA AI exposes the authenticated model-router workspace');
+assert.equal(byId.ai.status, 'integrated', 'AFA AI exposes the authenticated model-router workspace');
 assert.equal(byId.research.target, 'research', 'AFA Research reuses the existing local research desk');
 assert.equal(byId.forge.target, 'studio', 'AFA Forge reuses the existing sandboxed scratchpad');
 assert.equal(byId.files.target, 'files', 'AFA Files reuses the local file picker');
 assert.equal(byId.models.status, 'policy-only', 'model routing remains honestly marked policy-only');
 assert.equal(byId.cloud.status, 'launchers-only', 'cloud compute remains honestly marked launchers-only');
 assert.equal(byId.terminal.status, 'not-connected', 'terminal execution is not advertised before a secure runtime exists');
-assert.equal(byId.agent.status, 'connected', 'AFA Agent exposes its authenticated task runtime');
+assert.equal(byId.agent.status, 'integrated', 'AFA Agent exposes its authenticated task runtime');
 assert.equal(byId.agent.target, 'agent', 'AFA Agent opens the integrated task workspace');
 assert.equal(byId.memory.target, 'notes', 'AFA Memory uses the existing device-local notes store');
 
