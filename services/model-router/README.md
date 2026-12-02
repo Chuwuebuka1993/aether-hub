@@ -31,10 +31,14 @@ Use Node.js 22 or newer. Set environment variables in the service host's secret 
 Required:
 
 - `AFA_ROUTER_TOKEN`: random bearer token, at least 32 characters.
-- `AFA_ENABLE_OLLAMA=false` disables the local adapter; it is enabled by default.\n- `OLLAMA_BASE_URL`: defaults to `http://127.0.0.1:11434`.
+- `OLLAMA_BASE_URL`: defaults to `http://127.0.0.1:11434`.
 - `OLLAMA_MODEL`: defaults to `qwen2.5:0.5b`.
 
-Optional remote providers:
+Optional settings:
+
+- `AFA_ENABLE_OLLAMA=false` disables the local adapter; it is enabled by default.
+
+Remote providers:
 
 - `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.5-flash`).
 - `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL` (default `deepseek-chat`).
@@ -54,7 +58,9 @@ The service binds to loopback by default. For remote access, put it behind a TLS
 
 ## API
 
-`GET /health` returns service readiness and provider configured/enabled booleans only. It does not test provider credentials or make billable calls.\n\n`GET /v1/providers/health` requires the bearer token. It probes Ollama's local `/api/tags` endpoint; remote providers are reported as configured-but-not-probed or approval-gated to avoid a hidden remote request or possible charge.
+`GET /health` returns service readiness and provider configured/enabled booleans only. It does not test provider credentials or make billable calls.
+
+`GET /v1/providers/health` requires the bearer token. It probes Ollama's local `/api/tags` endpoint; remote providers are reported as configured-but-not-probed or approval-gated to avoid a hidden remote request or possible charge.
 
 `POST /v1/chat` requires `Authorization: Bearer <AFA_ROUTER_TOKEN>` and JSON:
 
