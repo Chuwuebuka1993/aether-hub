@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { createAgentRuntime } from '../agent-runtime/runtime.mjs';
+import { createToolRegistry } from '../tool-runtime/registry.mjs';
+import { createWorkspaceTools } from '../tool-runtime/workspace.mjs';
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_MESSAGES = 24;
@@ -293,10 +295,29 @@ export function createRouterServer(options = {}) {
   const loginState = new Map();
   const taskCreateState = new Map();
   const cookieName = 'afa_session';
+  const toolRegistry = options.toolRegistry || createToolRegistry();
+  const agentPermissions = String(env.AFA_AGENT_TOOL_PERMISSIONS || 'read,write')
+    .split(',').map(value => value.trim()).filter((value, index, all) =>
+      ['read', 'write'].includes(value) && all.indexOf(value) === index);
+  const workspaceToolsReady = env.AFA_WORKSPACE_ROOT
+    ? createWorkspaceTools({ rootDir: env.AFA_WORKSPACE_ROOT })
+      .then(tools => { for (const tool of tools) toolRegistry.register(tool); return null; })
+      .catch(() => new Error('AFA workspace tools could not be initialized.'))
+    : Promise.resolve(null);
+  const agentExecutor = options.agentExecutor || ((prompt, context) =>
+    routeChat({ messages: [{ role: 'user', content: prompt }], paidApproval: false }, {
+      env, fetchImpl, signal: context.signal
+    }));
   const agentRuntime = createAgentRuntime({
     concurrency: Number(env.AFA_AGENT_CONCURRENCY) || 1,
     maxTasks: Number(env.AFA_AGENT_MAX_TASKS) || 100,
-    executor: (prompt, context) => routeChat({ messages: [{ role: 'user', content: prompt }], paidApproval: false }, { env, fetchImpl, signal: context.signal })
+    permissions: agentPermissions,
+    toolRegistry,
+    executor: async (prompt, context) => {
+      const workspaceError = await workspaceToolsReady;
+      if (workspaceError) throw workspaceError;
+      return agentExecutor(prompt, { ...context, toolRegistry });
+    }
   });
 
   function originAllowed(origin) {
@@ -391,6 +412,20 @@ export function createRouterServer(options = {}) {
       if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
       if (cookieValue(request.headers.cookie, cookieName) && !originAllowed(origin)) {
         return json(response, 403, { error: 'An approved Origin is required for cookie sessions.' }, corsHeaders);
+      }
+      if (request.method === 'POST' && taskApprovalPath) {
+        try {
+          const body = await readRequestBody(request);
+          if (!body || typeof body !== 'object' || Array.isArray(body) ||
+              Object.keys(body).length !== 1 || typeof body.approved !== 'boolean') {
+            return json(response, 400, { error: 'Approval body must contain only a boolean approved field.' }, corsHeaders);
+          }
+          const task = agentRuntime.approveTool(taskApprovalPath[1], taskApprovalPath[2], body.approved);
+          return task ? json(response, 200, { task }, corsHeaders) :
+            json(response, 409, { error: 'Approval is no longer pending or does not match this task.' }, corsHeaders);
+        } catch (error) {
+          return json(response, error.status || 400, { error: error.message }, corsHeaders);
+        }
       }
       if (request.method === 'GET' && !taskPath[1]) {
         return json(response, 200, { tasks: agentRuntime.list() }, corsHeaders);
