@@ -79,8 +79,10 @@ export function createAgentOrchestrator(options = {}) {
     const history = [];
     const seenCallIds = new Set();
     let toolCallCount = 0;
+    const emit = (type, detail) => { try { context.recordAgentEvent?.(type, detail); } catch { /* Audit cannot change execution. */ } };
     for (let step = 1; step <= maxSteps; step++) {
       if (context.signal.aborted) throw new Error('Agent task cancelled.');
+      emit('plan.started', 'step ' + step);
       const proposal = await options.plan({
         prompt: prompt.trim(),
         history: history.map(item => ({ ...item })),
@@ -89,25 +91,36 @@ export function createAgentOrchestrator(options = {}) {
         signal: context.signal
       });
       if (context.signal.aborted) throw new Error('Agent task cancelled.');
-      const validated = validateProposal(proposal, availableTools, maxToolCalls - toolCallCount);
+      let validated;
+      try { validated = validateProposal(proposal, availableTools, maxToolCalls - toolCallCount); }
+      catch (error) { emit('plan.rejected', 'step ' + step); throw error; }
       if (validated.type === 'final') {
+        emit('plan.completed', 'step ' + step + '; final response');
         return { content: validated.content };
       }
-      if (step === maxSteps) throw new Error('Agent orchestrator step limit reached before executing an unfinishable tool batch.');
+      if (step === maxSteps) {
+        emit('plan.rejected', 'step budget exhausted');
+        throw new Error('Agent orchestrator step limit reached before executing an unfinishable tool batch.');
+      }
       for (const call of validated.toolCalls) {
         if (seenCallIds.has(call.id)) throw protocolError('tool call ID was reused across planner steps.');
         seenCallIds.add(call.id);
       }
+      emit('plan.accepted', 'step ' + step + '; ' + validated.toolCalls.length + ' tool call(s)');
       history.push({ type: 'assistant_tool_calls', toolCalls: validated.toolCalls });
       for (const call of validated.toolCalls) {
         if (context.signal.aborted) throw new Error('Agent task cancelled.');
+        const descriptor = availableTools.get(call.name);
+        emit('tool.proposed', call.name + ' (' + descriptor.permission + ')');
         const result = await context.requestTool(call.name, call.arguments);
         toolCallCount++;
+        const serializedResult = boundedResult(result);
+        emit('tool.result', call.name + '; ' + serializedResult.length + ' chars');
         history.push({
           type: 'tool_result',
           toolCallId: call.id,
           name: call.name,
-          result: boundedResult(result)
+          result: serializedResult
         });
       }
     }
