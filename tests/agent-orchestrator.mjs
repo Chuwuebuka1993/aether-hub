@@ -16,7 +16,7 @@ const tools = [{ name: 'workspace.read', description: 'Read a text file.', permi
       if (step === 1) return { type: 'tool_calls', toolCalls: [{ id: 'call-1', name: 'workspace.read', arguments: { path: 'notes.txt' } }] };
       assert.equal(history.at(-1).type, 'tool_result');
       assert.equal(history.at(-1).toolCallId, 'call-1');
-      assert.equal(history.at(-1).result, 'engineering note');
+      assert.equal(history.at(-1).result, '"engineering note"');
       return { type: 'final', content: 'The note says: engineering note' };
     }
   });
