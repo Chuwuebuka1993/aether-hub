@@ -10,6 +10,7 @@ const DEFAULT_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const STATIC_TYPES = Object.freeze({
   'index.html': 'text/html; charset=utf-8',
   'hub.js': 'application/javascript; charset=utf-8',
+  'services/engineering/machining.mjs': 'application/javascript; charset=utf-8',
   'sw.js': 'application/javascript; charset=utf-8',
   'manifest.webmanifest': 'application/manifest+json; charset=utf-8',
   'icons/afa-icon.svg': 'image/svg+xml'
