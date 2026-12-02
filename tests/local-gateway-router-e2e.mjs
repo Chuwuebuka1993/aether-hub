@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { createRouterServer } from '../services/model-router/router.mjs';
 import { createLocalGatewayServer } from '../services/local-gateway/server.mjs';
 import { createSqliteMemoryStore } from '../services/agent-runtime/memory-store.mjs';
+import { createSqliteAuditStore } from '../services/agent-runtime/audit-store.mjs';
 
 const password = 'AFA-local-e2e-owner-password';
 const salt = randomBytes(16).toString('hex');
@@ -14,7 +15,9 @@ const passwordHash = 'scrypt$' + salt + '$' + scryptSync(password, salt, 32).toS
 const token = randomBytes(32).toString('hex');
 const workspaceRoot = await mkdtemp(join(tmpdir(), 'afa-gateway-e2e-workspace-'));
 const memoryRoot = await mkdtemp(join(tmpdir(), 'afa-gateway-e2e-memory-'));
+const auditRoot = await mkdtemp(join(tmpdir(), 'afa-gateway-e2e-audit-'));
 const memoryStore = createSqliteMemoryStore({ filename: join(memoryRoot, 'memory.sqlite') });
+const auditStore = createSqliteAuditStore({ filename: join(auditRoot, 'audit.sqlite') });
 await writeFile(join(workspaceRoot, 'project-note.txt'), 'workspace file reached through local gateway');
 const portReservation = createServer();
 await new Promise(resolve => portReservation.listen(0, '127.0.0.1', resolve));
@@ -33,6 +36,7 @@ const router = createRouterServer({
   },
   agentExecutor: async prompt => ({ content: 'AFA local task completed: ' + prompt, provider: 'fixture', model: 'fixture' }),
   memoryStore,
+  auditStore,
   researchFetch: async () => new Response(JSON.stringify({ message: { items: [{
     DOI: '10.1234/local-research', title: ['Local gateway research result'], URL: 'https://doi.org/10.1234/local-research'
   }] } }), { status: 200, headers: { 'content-type': 'application/json' } })
@@ -69,6 +73,14 @@ try {
   });
   assert.equal(research.status, 200);
   assert.equal((await research.json()).items[0].title, 'Local gateway research result');
+
+  auditStore.append({
+    ownerId: 'account:primary', tool: 'workspace.read', permission: 'read',
+    outcome: 'succeeded', taskId: 'gateway-audit-task', at: new Date().toISOString()
+  });
+  const auditResponse = await fetch(base + '/v1/audit?limit=10', { headers: { origin: base, cookie } });
+  assert.equal(auditResponse.status, 200);
+  assert.equal((await auditResponse.json()).events[0].taskId, 'gateway-audit-task');
 
   const memoryCreated = await fetch(base + '/v1/memory/notes', {
     method: 'POST', headers: { ...headers, cookie },
@@ -109,5 +121,6 @@ try {
   await new Promise(resolve => router.close(resolve));
   await rm(workspaceRoot, { recursive: true, force: true });
   await rm(memoryRoot, { recursive: true, force: true });
+  await rm(auditRoot, { recursive: true, force: true });
 }
 console.log('AFA local gateway to authenticated router end-to-end tests passed');
