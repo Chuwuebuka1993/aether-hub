@@ -32,3 +32,4 @@ jobs:
           node tests/worker-api-proxy.mjs
           node tests/agent-runtime.mjs
           node tests/agent-task-api.mjs
+          node tests/tool-runtime.mjs
