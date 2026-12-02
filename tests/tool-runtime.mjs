@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, readFile, rm, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createToolRegistry } from '../services/tool-runtime/registry.mjs';
+import { createWorkspaceTools } from '../services/tool-runtime/workspace.mjs';
+
+{
+  const audit = [];
+  const registry = createToolRegistry({ auditLimit: 3, onAudit: event => audit.push(event) });
+  registry.register({
+    name: 'echo',
+    description: 'Return supplied text.',
+    permission: 'read',
+    schema: { type: 'object', properties: { text: { type: 'string', maxLength: 20 } }, required: ['text'], additionalProperties: false },
+    handler: async ({ text }) => text
+  });
+  assert.deepEqual(registry.list().map(tool => tool.name), ['echo']);
+  assert.equal(await registry.invoke('echo', { text: 'hello' }, { permissions: ['read'] }), 'hello');
+  await assert.rejects(registry.invoke('echo', { text: 'hello' }, {}), /permission/i);
+  await assert.rejects(registry.invoke('echo', { text: 'x'.repeat(21) }, { permissions: ['read'] }), /schema|input/i);
+  await assert.rejects(registry.invoke('echo', { text: 'hello', extra: true }, { permissions: ['read'] }), /schema|input/i);
+  assert.equal(audit.length, 3, 'audit history is bounded');
+  assert.equal(audit[1].outcome, 'denied');
+}
+
+{
+  const registry = createToolRegistry();
+  registry.register({
+    name: 'mutate',
+    description: 'A write operation.',
+    permission: 'write',
+    schema: { type: 'object', properties: { value: { type: 'string', maxLength: 10 } }, required: ['value'], additionalProperties: false },
+    handler: async ({ value }) => value
+  });
+  await assert.rejects(registry.invoke('mutate', { value: 'ok' }, { permissions: ['write'] }), /approval/i);
+  assert.equal(await registry.invoke('mutate', { value: 'ok' }, {
+    permissions: ['write'], approvals: ['mutate']
+  }), 'ok');
+  await assert.rejects(registry.invoke('mutate', { value: 'ok' }, {
+    permissions: ['read'], approvals: ['mutate']
+  }), /permission/i);
+}
+
+{
+  const root = await mkdtemp(join(tmpdir(), 'afa-workspace-'));
+  const outside = await mkdtemp(join(tmpdir(), 'afa-outside-'));
+  try {
+    await mkdir(join(root, 'docs'));
+    await import('node:fs/promises').then(fs => fs.writeFile(join(root, 'docs', 'note.txt'), 'original'));
+    const tools = await createWorkspaceTools({ rootDir: root });
+    const read = tools.find(tool => tool.name === 'workspace.read');
+    const write = tools.find(tool => tool.name === 'workspace.write');
+    const list = tools.find(tool => tool.name === 'workspace.list');
+    const registry = createToolRegistry();
+    for (const tool of tools) registry.register(tool);
+    assert.equal(await registry.invoke(read.name, { path: 'docs/note.txt' }, { permissions: ['read'] }), 'original');
+    await assert.rejects(registry.invoke(write.name, { path: 'docs/note.txt', content: 'changed' }, {
+      permissions: ['write']
+    }), /approval/i);
+    assert.equal(await readFile(join(root, 'docs', 'note.txt'), 'utf8'), 'original');
+    await registry.invoke(write.name, { path: 'docs/new.txt', content: 'created' }, {
+      permissions: ['write'], approvals: [write.name]
+    });
+    assert.equal(await readFile(join(root, 'docs', 'new.txt'), 'utf8'), 'created');
+    assert.deepEqual(await registry.invoke(list.name, { path: 'docs' }, { permissions: ['read'] }), ['new.txt', 'note.txt']);
+    await assert.rejects(registry.invoke(read.name, { path: '../outside/secret.txt' }, { permissions: ['read'] }), /path|workspace/i);
+    await import('node:fs/promises').then(fs => fs.writeFile(join(outside, 'secret.txt'), 'secret'));
+    await symlink(outside, join(root, 'escape'));
+    await assert.rejects(registry.invoke(read.name, { path: 'escape/secret.txt' }, { permissions: ['read'] }), /symlink|workspace/i);
+    await assert.rejects(registry.invoke(write.name, { path: '/tmp/escape.txt', content: 'no' }, {
+      permissions: ['write'], approvals: [write.name]
+    }), /path|workspace/i);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+    await rm(outside, { recursive: true, force: true });
+  }
+}
+
+console.log('AFA tool registry and workspace security tests passed');
