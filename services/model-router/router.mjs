@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { timingSafeEqual } from 'node:crypto';
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_MESSAGES = 24;
@@ -225,6 +225,29 @@ function safeTokenEqual(provided, expected) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
+
+function parsePasswordHash(value) {
+  if (!value) return null;
+  const match = /^scrypt\\$([a-f0-9]{32})\\$([a-f0-9]{64})$/i.exec(value);
+  if (!match) throw new Error('AFA_LOGIN_PASSWORD_HASH must use scrypt$<32-hex-salt>$<64-hex-hash>.');
+  return { salt: match[1], hash: Buffer.from(match[2], 'hex') };
+}
+
+function verifyLoginPassword(password, stored) {
+  if (typeof password !== 'string' || password.length < 12 || password.length > 1024 || !stored) return false;
+  const candidate = scryptSync(password, stored.salt, stored.hash.length);
+  return candidate.length === stored.hash.length && timingSafeEqual(candidate, stored.hash);
+}
+
+function cookieValue(header, name) {
+  for (const part of String(header || '').split(';')) {
+    const index = part.indexOf('=');
+    if (index < 0) continue;
+    if (part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
+  }
+  return '';
+}
+
 function readRequestBody(request) {
   return new Promise((resolve, reject) => {
     let size = 0;
@@ -255,46 +278,125 @@ export function createRouterServer(options = {}) {
   if (typeof token !== 'string' || token.length < 32) {
     throw new Error('AFA_ROUTER_TOKEN must be configured with at least 32 characters.');
   }
-  providerConfig(env); // Fail fast on malformed provider URLs before accepting requests.
+  providerConfig(env);
+  const loginPassword = parsePasswordHash(env.AFA_LOGIN_PASSWORD_HASH);
   const allowedOrigins = new Set(String(env.AFA_ALLOWED_ORIGINS || '').split(',').map(item => item.trim()).filter(Boolean));
+  const cookieSecure = env.AFA_COOKIE_SECURE !== 'false';
+  const sessionTtlMs = 8 * 60 * 60 * 1000;
+  const sessions = new Map();
   const rateState = new Map();
+  const loginState = new Map();
+  const cookieName = 'afa_session';
+
+  function originAllowed(origin) {
+    return Boolean(origin && allowedOrigins.has(origin));
+  }
+  function issueCookie(sessionId) {
+    return cookieName + '=' + sessionId + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800' + (cookieSecure ? '; Secure' : '');
+  }
+  function clearCookie() {
+    return cookieName + '=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0' + (cookieSecure ? '; Secure' : '');
+  }
+  function sessionFor(request) {
+    const id = cookieValue(request.headers.cookie, cookieName);
+    if (!id) return null;
+    const session = sessions.get(id);
+    if (!session) return null;
+    if (session.expiresAt <= Date.now()) {
+      sessions.delete(id);
+      return null;
+    }
+    return { id, session };
+  }
+  function isAuthenticated(request) {
+    const authorization = request.headers.authorization || '';
+    const provided = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
+    return safeTokenEqual(provided, token) || Boolean(sessionFor(request));
+  }
 
   return createServer(async (request, response) => {
     const origin = request.headers.origin;
     const corsHeaders = {};
-    if (origin && allowedOrigins.has(origin)) {
+    if (originAllowed(origin)) {
       corsHeaders['access-control-allow-origin'] = origin;
       corsHeaders.vary = 'Origin';
       corsHeaders['access-control-allow-headers'] = 'authorization,content-type';
       corsHeaders['access-control-allow-methods'] = 'GET,POST,OPTIONS';
+      corsHeaders['access-control-allow-credentials'] = 'true';
     }
     if (request.method === 'OPTIONS') {
-      if (origin && !allowedOrigins.has(origin)) return json(response, 403, { error: 'Origin not allowed.' });
+      if (origin && !originAllowed(origin)) return json(response, 403, { error: 'Origin not allowed.' });
       response.writeHead(204, corsHeaders);
       return response.end();
     }
 
     const url = new URL(request.url, 'http://localhost');
+    const sessionRoute = url.pathname === '/v1/session' || url.pathname === '/v1/session/login' || url.pathname === '/v1/session/logout';
+    if (sessionRoute && origin && !originAllowed(origin)) {
+      return json(response, 403, { error: 'Origin not allowed.' }, corsHeaders);
+    }
+
     if (request.method === 'GET' && url.pathname === '/health') {
       return json(response, 200, { service: 'afa-model-router', status: 'ready', providers: safeProviderSummary(env) }, corsHeaders);
     }
 
-    const authorization = request.headers.authorization || '';
-    const provided = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
-    const authenticated = safeTokenEqual(provided, token);
+    if (request.method === 'POST' && url.pathname === '/v1/session/login') {
+      if (!originAllowed(origin)) return json(response, 403, { error: 'An approved Origin is required.' }, corsHeaders);
+      if (!loginPassword) return json(response, 503, { error: 'Browser session login is not configured.' }, corsHeaders);
+      const now = Date.now();
+      const ip = request.socket.remoteAddress || 'unknown';
+      const recent = (loginState.get(ip) || []).filter(time => now - time < 15 * RATE_WINDOW_MS);
+      if (recent.length >= 5) return json(response, 429, { error: 'Login rate limit exceeded.' }, corsHeaders);
+      recent.push(now);
+      loginState.set(ip, recent);
+      try {
+        const body = await readRequestBody(request);
+        if (!verifyLoginPassword(body?.password, loginPassword)) {
+          return json(response, 401, { error: 'Invalid login.' }, corsHeaders);
+        }
+        const id = randomBytes(32).toString('base64url');
+        sessions.set(id, { createdAt: now, expiresAt: now + sessionTtlMs });
+        return json(response, 200, { authenticated: true }, { ...corsHeaders, 'set-cookie': issueCookie(id) });
+      } catch (error) {
+        return json(response, error.status || 400, { error: error.message }, corsHeaders);
+      }
+    }
+
+    if (request.method === 'GET' && url.pathname === '/v1/session') {
+      return sessionFor(request)
+        ? json(response, 200, { authenticated: true }, corsHeaders)
+        : json(response, 401, { authenticated: false }, corsHeaders);
+    }
+
+    if (request.method === 'POST' && url.pathname === '/v1/session/logout') {
+      if (!originAllowed(origin)) return json(response, 403, { error: 'An approved Origin is required.' }, corsHeaders);
+      const session = sessionFor(request);
+      if (session) sessions.delete(session.id);
+      return json(response, 200, { authenticated: false }, { ...corsHeaders, 'set-cookie': clearCookie() });
+    }
 
     if (request.method === 'GET' && url.pathname === '/v1/providers/health') {
-      if (!authenticated) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
+      if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
+      if (cookieValue(request.headers.cookie, cookieName) && !originAllowed(origin)) {
+        return json(response, 403, { error: 'An approved Origin is required for cookie sessions.' }, corsHeaders);
+      }
       const providers = await probeProviderHealth(env, fetchImpl);
       return json(response, 200, { providers }, corsHeaders);
     }
     if (request.method !== 'POST' || url.pathname !== '/v1/chat') {
       return json(response, 404, { error: 'Not found.' }, corsHeaders);
     }
-    if (!authenticated) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
+
+    const cookieSession = Boolean(sessionFor(request));
+    if (cookieSession && !originAllowed(origin)) {
+      return json(response, 403, { error: 'An approved Origin is required for cookie sessions.' }, corsHeaders);
+    }
+    if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
 
     const now = Date.now();
-    if (rateState.size > 10000) { for (const [key, times] of rateState) if (!times.some(time => now - time < RATE_WINDOW_MS)) rateState.delete(key); }
+    if (rateState.size > 10000) {
+      for (const [key, times] of rateState) if (!times.some(time => now - time < RATE_WINDOW_MS)) rateState.delete(key);
+    }
     const ip = request.socket.remoteAddress || 'unknown';
     const recent = (rateState.get(ip) || []).filter(time => now - time < RATE_WINDOW_MS);
     if (recent.length >= RATE_LIMIT) return json(response, 429, { error: 'Rate limit exceeded.' }, corsHeaders);
