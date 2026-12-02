@@ -83,7 +83,7 @@ try {
   }
   assert.equal(pending.status, 'awaiting_approval');
   assert.equal(pending.pendingApproval.tool, 'workspace.write');
-  assert.match(pending.pendingApproval.summary, /reports\\/result.txt/);
+  assert.ok(pending.pendingApproval.summary.includes('reports/result.txt'));
   assert.equal(JSON.stringify(pending).includes('confidential payload'), false, 'approval response must not expose tool input content');
   const malformedApproval = await fetch(base + '/v1/tasks/' + toolTask.id + '/approvals/' + pending.pendingApproval.id, {
     method: 'POST', headers: auth, body: JSON.stringify({ approved: true, extra: true })
