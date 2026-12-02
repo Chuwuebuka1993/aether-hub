@@ -16,6 +16,9 @@ import { createWorkspaceTools } from '../services/tool-runtime/workspace.mjs';
     handler: async ({ text }) => text
   });
   assert.deepEqual(registry.list().map(tool => tool.name), ['echo']);
+  assert.deepEqual(registry.preview('echo', { text: 'hello' }), {
+    name: 'echo', permission: 'read', summary: 'Return supplied text.'
+  });
   assert.equal(await registry.invoke('echo', { text: 'hello' }, { permissions: ['read'] }), 'hello');
   await assert.rejects(registry.invoke('echo', { text: 'hello' }, {}), /permission/i);
   await assert.rejects(registry.invoke('echo', { text: 'x'.repeat(21) }, { permissions: ['read'] }), /schema|input/i);
@@ -32,7 +35,11 @@ import { createWorkspaceTools } from '../services/tool-runtime/workspace.mjs';
     description: 'A write operation.',
     permission: 'write',
     schema: { type: 'object', properties: { value: { type: 'string', maxLength: 10 } }, required: ['value'], additionalProperties: false },
+    approvalSummary: ({ value }) => 'Write value (' + value.length + ' characters)',
     handler: async ({ value }) => value
+  });
+  assert.deepEqual(registry.preview('mutate', { value: 'secret' }), {
+    name: 'mutate', permission: 'write', summary: 'Write value (6 characters)'
   });
   await assert.rejects(registry.invoke('mutate', { value: 'ok' }, { permissions: ['write'] }), /approval/i);
   assert.equal(await registry.invoke('mutate', { value: 'ok' }, {
