@@ -7,6 +7,7 @@ import { createToolRegistry } from '../services/tool-runtime/registry.mjs';
 
 const root = await mkdtemp(join(tmpdir(), 'afa-audit-registry-'));
 const auditStore = createSqliteAuditStore({ filename: join(root, 'audit.sqlite') });
+auditStore.append({ ownerId: 'account:primary', tool: 'workspace.write', permission: 'write', outcome: 'denied', taskId: 'manual', at: new Date().toISOString(), detail: 'Permission not granted.' });
 let executions = 0;
 const registry = createToolRegistry({ auditStore });
 registry.register({
