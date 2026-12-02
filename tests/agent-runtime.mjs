@@ -51,6 +51,11 @@ const pause = () => new Promise(resolve => setTimeout(resolve, 0));
   assert.throws(() => runtime.create({ prompt: 'three' }), /capacity/i);
   await runtime.waitForIdle();
   assert.equal(runtime.list().length, 2);
+  const third = runtime.create({ prompt: 'three after completion' });
+  await runtime.waitForIdle();
+  assert.equal(runtime.get('' + 'nonexistent'), null);
+  assert.equal(runtime.list().length, 2, 'oldest terminal task is pruned to keep retention bounded');
+  assert.equal(runtime.get(firstTaskId), null);
 }
 
 {
