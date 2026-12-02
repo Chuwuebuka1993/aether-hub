@@ -336,5 +336,5 @@ export function createAgentRuntime(options = {}) {
     }
   }
 
-  return Object.freeze({ create, get, list, cancel, approveTool, waitForIdle });
+  return Object.freeze({ create, get, list, cancel, approveTool, waitForIdle, close: () => store?.close?.() });
 }
