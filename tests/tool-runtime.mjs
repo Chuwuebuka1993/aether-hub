@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, rm, symlink } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, stat, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createToolRegistry } from '../services/tool-runtime/registry.mjs';
@@ -60,6 +60,7 @@ import { createWorkspaceTools } from '../services/tool-runtime/workspace.mjs';
     const read = tools.find(tool => tool.name === 'workspace.read');
     const write = tools.find(tool => tool.name === 'workspace.write');
     const list = tools.find(tool => tool.name === 'workspace.list');
+    const makeDirectory = tools.find(tool => tool.name === 'workspace.mkdir');
     const registry = createToolRegistry();
     for (const tool of tools) registry.register(tool);
     assert.equal(await registry.invoke(read.name, { path: 'docs/note.txt' }, { permissions: ['read'] }), 'original');
@@ -67,6 +68,20 @@ import { createWorkspaceTools } from '../services/tool-runtime/workspace.mjs';
       permissions: ['write']
     }), /approval/i);
     assert.equal(await readFile(join(root, 'docs', 'note.txt'), 'utf8'), 'original');
+    await assert.rejects(registry.invoke(makeDirectory.name, { path: 'docs/generated' }, {
+      permissions: ['write']
+    }), /approval/i, 'directory creation requires a separate write approval');
+    const createdDirectory = await registry.invoke(makeDirectory.name, { path: 'docs/generated' }, {
+      permissions: ['write'], approvals: [makeDirectory.name]
+    });
+    assert.deepEqual(createdDirectory, { path: 'docs/generated', created: true });
+    assert.equal((await stat(join(root, 'docs', 'generated'))).mode & 0o777, 0o700);
+    assert.deepEqual(await registry.invoke(makeDirectory.name, { path: 'docs/generated' }, {
+      permissions: ['write'], approvals: [makeDirectory.name]
+    }), { path: 'docs/generated', created: false }, 'creating an existing directory is idempotent');
+    await assert.rejects(registry.invoke(makeDirectory.name, { path: 'docs/note.txt' }, {
+      permissions: ['write'], approvals: [makeDirectory.name]
+    }), /execution failed/i, 'directory creation cannot replace a file');
     await registry.invoke(write.name, { path: 'docs/new.txt', content: 'created' }, {
       permissions: ['write'], approvals: [write.name]
     });
