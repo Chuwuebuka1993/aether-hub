@@ -26,6 +26,7 @@ assert.equal(byId.ai.status, 'integrated', 'AFA AI exposes the authenticated mod
 assert.equal(byId.research.target, 'research', 'AFA Research reuses the existing local research desk');
 assert.equal(byId.forge.target, 'studio', 'AFA Forge reuses the existing sandboxed scratchpad');
 assert.equal(byId.files.target, 'files', 'AFA Files reuses the local file picker');
+assert.equal(byId.files.status, 'integrated', 'AFA Files includes the authenticated private workspace browser');
 assert.equal(byId.models.status, 'policy-only', 'model routing remains honestly marked policy-only');
 assert.equal(byId.cloud.status, 'launchers-only', 'cloud compute remains honestly marked launchers-only');
 assert.equal(byId.terminal.status, 'not-connected', 'terminal execution is not advertised before a secure runtime exists');
