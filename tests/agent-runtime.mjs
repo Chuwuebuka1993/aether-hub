@@ -67,4 +67,89 @@ const pause = () => new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(JSON.stringify(failed).includes('secret provider response'), false);
 }
 
+
+{
+  const calls = [];
+  const toolRegistry = {
+    preview(name, input) {
+      if (name !== 'workspace.write') throw new Error('Unknown tool');
+      return { name, permission: 'write', summary: 'Write ' + input.path + ' (' + input.content.length + ' characters)' };
+    },
+    async invoke(name, input, context) {
+      calls.push({ name, input, context });
+      return { path: input.path, bytes: input.content.length };
+    }
+  };
+  let requestTool;
+  const runtime = createAgentRuntime({
+    toolRegistry,
+    permissions: ['read', 'write'],
+    executor: async (_prompt, context) => {
+      requestTool = context.requestTool;
+      const result = await requestTool('workspace.write', { path: 'notes/test.txt', content: 'private file contents' });
+      return { content: 'Tool completed: ' + result.path };
+    }
+  });
+  const task = runtime.create({ prompt: 'Write a note' });
+  await pause();
+  let current = runtime.get(task.id);
+  assert.equal(current.status, 'awaiting_approval');
+  assert.equal(current.pendingApproval.tool, 'workspace.write');
+  assert.equal(current.pendingApproval.permission, 'write');
+  assert.match(current.pendingApproval.summary, /notes\\/test.txt/);
+  assert.equal(JSON.stringify(current).includes('private file contents'), false, 'approval preview never exposes file contents');
+  assert.equal(calls.length, 0, 'tool cannot run before approval');
+  assert.equal(runtime.approveTool(task.id, 'wrong-approval-id', true), null);
+  const approved = runtime.approveTool(task.id, current.pendingApproval.id, true);
+  assert.equal(approved.status, 'running');
+  await runtime.waitForIdle();
+  current = runtime.get(task.id);
+  assert.equal(current.status, 'completed');
+  assert.equal(current.result.content, 'Tool completed: notes/test.txt');
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].context.permissions, ['read', 'write']);
+  assert.deepEqual(calls[0].context.approvals, ['workspace.write']);
+}
+
+{
+  const toolRegistry = {
+    preview: () => ({ name: 'workspace.write', permission: 'write', summary: 'Write a file' }),
+    invoke: async () => { throw new Error('must not run'); }
+  };
+  const runtime = createAgentRuntime({
+    toolRegistry,
+    permissions: ['read'],
+    executor: async (_prompt, context) => {
+      await context.requestTool('workspace.write', { path: 'x', content: 'y' });
+      return { content: 'unexpected' };
+    }
+  });
+  const task = runtime.create({ prompt: 'Attempt ungranted write' });
+  await runtime.waitForIdle();
+  assert.equal(runtime.get(task.id).status, 'failed', 'ungranted permissions must fail closed');
+  assert.equal(runtime.get(task.id).pendingApproval, null);
+}
+
+{
+  const toolRegistry = {
+    preview: () => ({ name: 'workspace.write', permission: 'write', summary: 'Write a file' }),
+    invoke: async () => { throw new Error('must not run'); }
+  };
+  const runtime = createAgentRuntime({
+    toolRegistry,
+    permissions: ['write'],
+    executor: async (_prompt, context) => {
+      await context.requestTool('workspace.write', { path: 'x', content: 'y' });
+      return { content: 'unexpected' };
+    }
+  });
+  const task = runtime.create({ prompt: 'Reject a write' });
+  await pause();
+  const approval = runtime.get(task.id).pendingApproval;
+  assert.ok(approval);
+  assert.equal(runtime.approveTool(task.id, approval.id, false).status, 'running');
+  await runtime.waitForIdle();
+  assert.equal(runtime.get(task.id).status, 'failed', 'denied tools cannot be invoked');
+}
+
 console.log('AFA agent runtime lifecycle tests passed');
