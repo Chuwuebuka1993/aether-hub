@@ -15,7 +15,7 @@ assert.equal(evaluateMathExpression('sqrt(81)+2^3'), 17);
 assert.ok(Math.abs(evaluateMathExpression('sin(pi/2)') - 1) < 1e-12);
 assert.throws(() => evaluateMathExpression('1/0'), /zero|finite/);
 assert.throws(() => evaluateMathExpression('globalThis.alert(1)'), /Invalid|Unknown/);
-const tensileMatch = match[1].match(/(function calculateTensileProperties\\([\\s\\S]*?\\n\\})\\nfunction evaluateMathExpression/);
+const tensileMatch = match[1].match(/(function calculateTensileProperties\(force, area, length, extension\) \{[\s\S]*?\n\})\nfunction evaluateMathExpression/);
 assert.ok(tensileMatch, 'engineering calculation function is defined');
 const calculateTensileProperties = vm.runInNewContext('(' + tensileMatch[1] + ')');
 const tensile = calculateTensileProperties(1000, 50, 100, 0.5);
