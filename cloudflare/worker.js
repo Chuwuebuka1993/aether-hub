@@ -59,6 +59,7 @@ export default {
       'icons/afa-icon.svg': 'image/svg+xml',
       'hub.js': 'application/javascript; charset=utf-8',
       'services/engineering/machining.mjs': 'application/javascript; charset=utf-8',
+      'services/engineering/tensile.mjs': 'application/javascript; charset=utf-8',
       'services/terminal/workspace-path.mjs': 'application/javascript; charset=utf-8'
     };
 
