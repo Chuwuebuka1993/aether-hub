@@ -10,8 +10,9 @@ export default {
       'GET /v1/tasks',
       'POST /v1/tasks'
     ]);
-    const taskApiRoute = /^\/v1\/tasks\/[a-f0-9-]+(?:\/cancel)?$/.test(url.pathname) &&
-      (request.method === 'GET' || (request.method === 'POST' && url.pathname.endsWith('/cancel')));
+    const taskApiRoute = /^\/v1\/tasks\/[a-f0-9-]+(?:\/cancel|\/approvals\/[a-f0-9-]+)?$/.test(url.pathname) &&
+      ((request.method === 'GET' && !url.pathname.endsWith('/cancel') && !url.pathname.includes('/approvals/')) ||
+       (request.method === 'POST' && (url.pathname.endsWith('/cancel') || url.pathname.includes('/approvals/'))));
     if (url.pathname.startsWith('/v1/')) {
       if (!apiRoutes.has(request.method + ' ' + url.pathname) && !taskApiRoute) {
         return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
