@@ -16,11 +16,12 @@ The tool runtime supplies permission-checked tools for agent executors.
 
 `createWorkspaceTools({ rootDir })` returns:
 
-- `workspace.list`: list up to 200 names in a directory.
+- `workspace.mkdir`: create one private directory (mode 0700), requiring a task write grant and explicit approval. Its parent must already exist.
+- `workspace.list`: list up to 200 typed file/directory entries.
 - `workspace.read`: read UTF-8 text files up to 1 MiB.
 - `workspace.write`: write UTF-8 text files up to 1 MiB, mode 0600, requiring both a task write grant and an explicit approval.
 
-Paths must be relative and cannot contain traversal segments, absolute paths, backslashes, or symlinks. The workspace root must already exist; parent directories are not created automatically. Shell execution, arbitrary code execution, network access, browser automation, and external submissions are not included.
+Paths must be relative and cannot contain traversal segments, absolute paths, backslashes, or symlinks. The workspace root must already exist; `workspace.mkdir` creates one directory at a time, so parent directories must be created before their children. Shell execution, arbitrary code execution, network access, browser automation, and external submissions are not included.
 
 ## Agent integration
 
@@ -28,8 +29,8 @@ The task runtime exposes a `requestTool(name, input)` callback to its executor. 
 
 The browser Agent workspace lets the owner grant read access by default and optionally grant write access per task. A write grant is not approval: every write still pauses for a separate user decision.
 
-The model-router service initializes workspace tools only when `AFA_WORKSPACE_ROOT` points to an existing workspace directory. The default model adapter still returns text and does not yet emit structured tool calls; a future model/tool planner must call the executor's `requestTool` callback. No arbitrary model-generated tool arguments are executed directly.
+The model-router service initializes workspace tools only when `AFA_WORKSPACE_ROOT` points to an existing workspace directory. The default agent planner uses local Ollama native structured tool calls and routes proposals through the executor's `requestTool` callback. Malformed or unsupported tool calls fail closed. No arbitrary model-generated tool arguments are executed directly.
 
 ## Remaining production work
 
-Tool registry audit records and task state are currently in memory. Persistent audit storage, multi-user ownership isolation, workspace quotas, stronger filesystem race resistance, user-visible audit history, and structured model tool planning are not complete. Do not expose the service publicly until the existing TLS, ingress, session, and origin controls are correctly configured.
+Tool registry audit records are currently in memory, while task state is persisted in SQLite by default. The current login remains a single-owner account; multi-account provisioning, durable tool-audit storage, cross-process workspace locking and stronger filesystem race resistance remain outstanding. Do not expose the service publicly until the existing TLS, ingress, session, and origin controls are correctly configured.
