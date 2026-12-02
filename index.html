@@ -284,8 +284,9 @@ $('loadMemory').onclick=async()=>{
 const button=$('loadMemory');button.disabled=true;$('memoryStatus').textContent='Loading private server memory…';
 try{
 const data=await memoryRequest('');const id=localStorage.getItem('afa.memory.serverNoteId');
-const note=(data.notes||[]).find(item=>item.id===id)||(data.notes||[])[0];
-if(!note){$('memoryStatus').textContent='No server notes found. Your device-local notes are unchanged.';return}
+const summary=(data.notes||[]).find(item=>item.id===id)||(data.notes||[])[0];
+if(!summary){$('memoryStatus').textContent='No server notes found. Your device-local notes are unchanged.';return}
+const detail=await memoryRequest('/'+encodeURIComponent(summary.id));const note=detail.note;
 localStorage.setItem('afa.memory.serverNoteId',note.id);$('memoryTitle').value=note.title;$('notes').value=note.content;saveLocalMemory();$('memoryStatus').textContent='Loaded server copy · '+note.updatedAt;
 }catch(error){$('memoryStatus').textContent=error.message}
 finally{button.disabled=false}
