@@ -20,6 +20,7 @@ const pause = () => new Promise(resolve => setTimeout(resolve, 0));
   assert.throws(() => runtime.create({ prompt: '' }), /prompt/i);
   assert.throws(() => runtime.create({ prompt: 'x'.repeat(12001) }), /prompt/i);
   assert.throws(() => runtime.create({ prompt: 'valid', paidApproval: true }), /prompt/i);
+  assert.throws(() => runtime.create({ prompt: 'valid', permissions: ['write'] }), /permissions/i);
 }
 
 {
@@ -90,7 +91,7 @@ const pause = () => new Promise(resolve => setTimeout(resolve, 0));
       return { content: 'Tool completed: ' + result.path };
     }
   });
-  const task = runtime.create({ prompt: 'Write a note' });
+  const task = runtime.create({ prompt: 'Write a note', permissions: ['read', 'write'] });
   await pause();
   let current = runtime.get(task.id);
   assert.equal(current.status, 'awaiting_approval');
@@ -143,7 +144,7 @@ const pause = () => new Promise(resolve => setTimeout(resolve, 0));
       return { content: 'unexpected' };
     }
   });
-  const task = runtime.create({ prompt: 'Reject a write' });
+  const task = runtime.create({ prompt: 'Reject a write', permissions: ['write'] });
   await pause();
   const approval = runtime.get(task.id).pendingApproval;
   assert.ok(approval);
