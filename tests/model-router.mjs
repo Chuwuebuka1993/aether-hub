@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createRouterServer, routeChat, safeProviderSummary } from '../services/model-router/router.mjs';
+import { createRouterServer, probeProviderHealth, routeChat, safeProviderSummary } from '../services/model-router/router.mjs';
 
 const token = 'test-router-token-with-at-least-32-characters';
 const baseEnv = {
@@ -93,6 +93,19 @@ const messages = [{ role: 'user', content: 'Explain tensile stress briefly.' }];
 }
 
 {
+  const calls = [];
+  const health = await probeProviderHealth({ ...baseEnv, AFA_ALLOW_PAID: 'true' }, async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ models: [] }), { status: 200 });
+  });
+  assert.equal(health.find(item => item.id === 'ollama').health, 'reachable');
+  assert.equal(health.find(item => item.id === 'gemini').health, 'configured-not-probed');
+  assert.equal(health.find(item => item.id === 'deepseek').health, 'configured-not-probed');
+  assert.equal(calls.length, 1, 'health checks do not send remote requests that may incur charges');
+  assert.match(calls[0].url, /\/api\/tags$/);
+}
+
+{
   const summary = safeProviderSummary(baseEnv);
   assert.equal(summary.find(item => item.id === 'gemini').configured, true);
   assert.equal(summary.find(item => item.id === 'ollama').configured, true);
@@ -113,6 +126,12 @@ const messages = [{ role: 'user', content: 'Explain tensile stress briefly.' }];
       body: JSON.stringify({ messages })
     });
     assert.equal(denied.status, 401);
+    const healthDenied = await fetch(origin + '/v1/providers/health');
+    assert.equal(healthDenied.status, 401);
+    const providerHealth = await fetch(origin + '/v1/providers/health', {
+      headers: { authorization: `Bearer ${token}` }
+    });
+    assert.equal(providerHealth.status, 200);
     const accepted = await fetch(origin + '/v1/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
