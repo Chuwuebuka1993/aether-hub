@@ -37,7 +37,7 @@ try {
   });
   assert.equal(created.status, 201);
   const serviceMemory = (await created.json()).memory;
-  assert.equal(serviceMemory.ownerId, 'service:token');
+  assert.equal(serviceMemory.ownerId, undefined, 'API responses do not disclose internal owner identifiers');
 
   const malformed = await fetch(base + '/v1/memory', {
     method: 'POST', headers: serviceHeaders,
