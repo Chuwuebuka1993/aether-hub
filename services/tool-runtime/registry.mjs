@@ -71,7 +71,17 @@ export function createToolRegistry(options = {}) {
       throw new TypeError('Tool definition is invalid.');
     }
     if (tools.has(definition.name)) throw new Error('Tool name is already registered.');
-    validateSchema({}, definition.schema, 'schema');
+    if (!definition.schema || definition.schema.type !== 'object' ||
+        !definition.schema.properties || typeof definition.schema.properties !== 'object' ||
+        Array.isArray(definition.schema.properties) ||
+        (definition.schema.required && !Array.isArray(definition.schema.required))) {
+      throw new TypeError('Tool input schema must be a valid object schema.');
+    }
+    for (const key of definition.schema.required || []) {
+      if (typeof key !== 'string' || !Object.hasOwn(definition.schema.properties, key)) {
+        throw new TypeError('Tool schema required fields must exist in properties.');
+      }
+    }
     const tool = Object.freeze({
       name: definition.name,
       description: definition.description.slice(0, 240),
