@@ -27,3 +27,4 @@ jobs:
           node tests/hub-config.mjs
           node tests/desktop-experience.mjs
           node tests/app-catalog.mjs
+          node tests/model-router.mjs
