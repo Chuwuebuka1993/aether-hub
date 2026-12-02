@@ -8,8 +8,8 @@
     { id: 'openai-compatible', name: 'OpenAI-compatible APIs', tier: 'paid', detail: 'Optional paid provider class; credentials belong in a future secure backend, never this browser UI.' }
   ];
   const APP_CATALOG = [
-    { id: 'ai', name: 'AFA AI', group: 'Intelligence', status: 'policy-only', description: 'Opens the model policy workspace. Live inference and provider adapters are not connected.', target: 'models' },
-    { id: 'agent', name: 'AFA Agent', group: 'Intelligence', status: 'not-connected', description: 'Agent orchestration, tool execution and persistent task memory are not connected in this release.' },
+    { id: 'ai', name: 'AFA AI', group: 'Intelligence', status: 'connected', description: 'Authenticated same-origin model router with local Ollama and optional approval-gated remote providers.', target: 'models' },
+    { id: 'agent', name: 'AFA Agent', group: 'Intelligence', status: 'connected', description: 'Authenticated task workspace with structured local Ollama tool planning, permission grants, explicit write approvals and durable task recovery.', target: 'agent' },
     { id: 'research', name: 'AFA Research', group: 'Research', status: 'local-and-external', description: 'Use the local research desk and open public research sources in the external browser.', target: 'research' },
     { id: 'forge', name: 'AFA Forge', group: 'Development', status: 'local-sandbox', description: 'Draft HTML and preview it in the existing sandboxed scratchpad.', target: 'studio' },
     { id: 'terminal', name: 'AFA Terminal', group: 'Execution', status: 'not-connected', description: 'No shell or remote command execution is enabled. A future terminal requires an authenticated sandbox.' },
@@ -81,7 +81,7 @@
     return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   }
   function mount(id, element) {
-    if (!element || !['hub', 'models', 'workflows', 'compute'].includes(id)) return false;
+    if (!element || !['hub', 'models', 'workflows', 'compute', 'agent'].includes(id)) return false;
     if (id === 'hub') renderControlCenter(element);
     if (id === 'models') renderModelRouter(element);
     if (id === 'workflows') renderWorkflows(element);
@@ -89,7 +89,7 @@
     return true;
   }
   function renderControlCenter(element) {
-    element.innerHTML = '<div class="hub-head"><div><p class="hub-kicker">AFA ENGINEERING ECOSYSTEM</p><h2>Control Center</h2><p class="muted">Twelve AFA workspaces, with implementation state shown explicitly.</p></div><span class="hub-state">LOCAL SHELL</span></div><div class="hub-stats"><div class="hub-stat"><b>12 workspaces</b><span>One consistent catalogue for intelligence, engineering, files and infrastructure</span></div><div class="hub-stat"><b>Free-first</b><span>Ollama, Gemini and DeepSeek policy; no live inference adapter connected</span></div><div class="hub-stat"><b>Owner-controlled spend</b><span>Paid fallback remains disabled by default and requires per-task approval</span></div></div><h3>Workspaces</h3><div class="hub-cards">' + APP_CATALOG.map((app) => '<button class="hub-card" data-hub-app="' + app.id + '"><b>' + escapeHtml(app.name) + '</b><span>' + escapeHtml(app.group) + ' · ' + escapeHtml(app.status.toUpperCase()) + '</span></button>').join('') + '</div><p id="hubAppDetail" class="hub-note" aria-live="polite">Select a workspace to open its available local tool or inspect its current capability boundary.</p>';
+    element.innerHTML = '<div class="hub-head"><div><p class="hub-kicker">AFA ENGINEERING ECOSYSTEM</p><h2>Control Center</h2><p class="muted">Twelve AFA workspaces, with implementation state shown explicitly.</p></div><span class="hub-state">LOCAL SHELL</span></div><div class="hub-stats"><div class="hub-stat"><b>12 workspaces</b><span>One consistent catalogue for intelligence, engineering, files and infrastructure</span></div><div class="hub-stat"><b>Free-first intelligence</b><span>Authenticated AFA AI chat and local structured agent execution; remote providers remain separately gated</span></div><div class="hub-stat"><b>Owner-controlled spend</b><span>Paid fallback remains disabled by default and requires per-task approval</span></div></div><h3>Workspaces</h3><div class="hub-cards">' + APP_CATALOG.map((app) => '<button class="hub-card" data-hub-app="' + app.id + '"><b>' + escapeHtml(app.name) + '</b><span>' + escapeHtml(app.group) + ' · ' + escapeHtml(app.status.toUpperCase()) + '</span></button>').join('') + '</div><p id="hubAppDetail" class="hub-note" aria-live="polite">Select a workspace to open its available local tool or inspect its current capability boundary.</p>';
     element.querySelectorAll('[data-hub-app]').forEach((button) => button.addEventListener('click', () => {
       const app = APP_CATALOG.find((item) => item.id === button.dataset.hubApp);
       const detail = element.querySelector('#hubAppDetail');
