@@ -18,7 +18,7 @@ assert.match(sw, /CACHE_NAME/);
 assert.match(sw, /hub\.js/);
 assert.match(worker, /hub\.js/);
 assert.match(html, /AFA Control Center/);
-assert.match(html, /AI Model Router/);
+assert.match(html, /AFA Models/);
 assert.match(html, /Engineering Workflows/);
 assert.match(sw, /afa-hub-/);
 assert.match(sw, /request\.mode === 'navigate'/);
