@@ -92,6 +92,11 @@ export function createAgentOrchestrator(options = {}) {
       if (validated.type === 'final') {
         return { content: validated.content, ...(typeof proposal.provider === 'string' ? { provider: proposal.provider.slice(0, 40) } : {}), ...(typeof proposal.model === 'string' ? { model: proposal.model.slice(0, 100) } : {}) };
       }
+      if (step === maxSteps) throw new Error('Agent orchestrator step limit reached before executing an unfinishable tool batch.');
+      for (const call of validated.toolCalls) {
+        if (seenCallIds.has(call.id)) throw protocolError('tool call ID was reused across planner steps.');
+        seenCallIds.add(call.id);
+      }
       history.push({ type: 'assistant_tool_calls', toolCalls: validated.toolCalls });
       for (const call of validated.toolCalls) {
         if (context.signal.aborted) throw new Error('Agent task cancelled.');
