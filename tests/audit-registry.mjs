@@ -9,7 +9,8 @@ const root = await mkdtemp(join(tmpdir(), 'afa-audit-registry-'));
 const auditStore = createSqliteAuditStore({ filename: join(root, 'audit.sqlite') });
 auditStore.append({ ownerId: 'account:primary', tool: 'workspace.write', permission: 'write', outcome: 'denied', taskId: 'manual', at: new Date().toISOString(), detail: 'Permission not granted.' });
 let executions = 0;
-const registry = createToolRegistry({ auditStore });
+let observedAuditEvent;
+const registry = createToolRegistry({ auditStore, onAudit: event => { observedAuditEvent = event; } });
 registry.register({
   name: 'workspace.write',
   description: 'Write a test file.',
@@ -21,6 +22,9 @@ try {
   await assert.rejects(registry.invoke('workspace.write', { path: 'a.txt' }, {
     ownerId: 'account:primary', taskId: 'task-denied', permissions: ['read']
   }), /permission/i);
+  assert.equal(observedAuditEvent.ownerId, 'account:primary');
+  assert.equal(observedAuditEvent.permission, 'write');
+  assert.equal(observedAuditEvent.outcome, 'denied');
   const result = await registry.invoke('workspace.write', { path: 'a.txt' }, {
     ownerId: 'account:primary', taskId: 'task-1', permissions: ['write'], approvals: ['workspace.write']
   });
