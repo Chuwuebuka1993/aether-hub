@@ -12,7 +12,7 @@ const upstream = createServer((req, res) => {
     res.end(JSON.stringify({ authenticated: true, origin: req.headers.origin, cookie: req.headers.cookie, authorization: req.headers.authorization || null }));
     return;
   }
-  if (req.url.startsWith('/v1/workspace/list')) {
+  if (req.url.startsWith('/v1/research/crossref')) {\n    res.writeHead(200, { 'content-type': 'application/json' });\n    res.end(JSON.stringify({ items: [{ title: 'AFA metadata result' }] }));\n    return;\n  }\n  if (req.url.startsWith('/v1/workspace/list')) {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ entries: ['notes.txt'] }));
     return;
@@ -66,6 +66,13 @@ try {
   assert.deepEqual(await session.json(), {
     authenticated: true, origin: base, cookie: 'afa_session=browser', authorization: null
   });
+
+  const research = await fetch(base + '/v1/research/crossref?query=materials', {
+    headers: { origin: base, cookie: 'afa_session=browser' }
+  });
+  assert.equal(research.status, 200);
+  assert.deepEqual(await research.json(), { items: [{ title: 'AFA metadata result' }] });
+  assert.equal((await fetch(base + '/v1/research/arbitrary')).status, 404);
 
   const workspace = await fetch(base + '/v1/workspace/list?path=projects', {
     headers: { origin: base, cookie: 'afa_session=browser' }
