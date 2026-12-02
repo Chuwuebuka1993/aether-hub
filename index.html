@@ -29,9 +29,9 @@ function evaluateMathExpression(source) {
   const tokens = [];
   let position = 0;
   while (position < input.length) {
-    if (/\\s/.test(input[position])) { position++; continue; }
+    if (/\s/.test(input[position])) { position++; continue; }
     const rest = input.slice(position);
-    const number = rest.match(/^(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?/i);
+    const number = rest.match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i);
     const identifier = rest.match(/^[a-z]+/i);
     if (number) { tokens.push({type:'number', value:Number(number[0])}); position += number[0].length; }
     else if (identifier) { tokens.push({type:'name', value:identifier[0].toLowerCase()}); position += identifier[0].length; }
