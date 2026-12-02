@@ -1,35 +1,49 @@
 # AFA HUB OS
 
-A lightweight, adaptive browser desktop shell for phones and low-memory laptops/Chromebooks.
+A lightweight, adaptive browser desktop shell for phones and low-memory laptops/Chromebooks. The client uses vanilla HTML, CSS, and JavaScript with no framework build step.
 
-## Live deployment
+## Chromebook-ready v0.1 work in progress
 
-**AFA HUB OS:** https://afa-hub-os.afa-hub.workers.dev/
+This development branch strengthens the existing local-first client:
 
-The edge Worker is deployed on Cloudflare and serves the committed static files from this repository's `main` branch. The Worker caches the HTML for 60 seconds and the service worker/manifest for 5 minutes, so a new `main` commit is reflected automatically after cache expiry. The live route is enabled on the account's `workers.dev` subdomain.
+- Responsive phone and desktop layouts with a Start menu, taskbar, app launcher, and window controls.
+- Local file and folder selection with on-demand image/audio/video previews and object-URL cleanup.
+- Device-local notes, clipboard snippets, research notes, and a sandboxed HTML scratchpad.
+- A safe arithmetic expression parser for the engineering calculator. It does not evaluate user expressions with `eval` or `Function`.
+- An engineering tensile-test workflow calculating engineering stress (MPa), strain, and secant modulus; results can be saved locally or exported as a text report.
+- A PWA manifest icon and a scoped offline shell cache. The service worker only deletes cache entries owned by the AFA HUB shell.
+- An allowlisted Cloudflare static delivery Worker for the shell, service worker, manifest, and icon.
 
-## Included in this first release
-- Responsive phone and desktop layouts.
-- Start menu, taskbar, desktop app launcher, draggable desktop windows, maximize and split snapping.
-- Local file selection and optional folder selection, with on-demand image/audio/video previews and object-URL cleanup.
-- Device-local notes, clipboard snippets, research notes, and an HTML scratchpad.
-- Shortcuts to GitHub, Vercel, Google Drive, Colab, Gmail, Maps, and Onshape.
-- Small offline shell cache through a service worker.
+## Capability boundaries
 
-## Important boundaries
-- This is a web desktop shell, not a replacement operating system or a native filesystem mount. Browsers can only read files the user explicitly selects.
-- Browser-local notes are not a Google-account cloud vault and are not synced between devices.
+- This is a browser desktop shell, not a replacement operating system or a native filesystem mount. Browsers can only read files the user explicitly selects.
+- Browser-local notes and calculations are stored on this device; they are not synced between devices and are not a cloud account vault.
 - External services open in a new tab; this static app does not authenticate users to those services.
-- Cloud compute is not provisioned here. No paid GPU, VM, API credit, or subscription is started.
-- Google sign-in, multi-user account isolation, GitHub write access, and Vercel deployment automation are not claimed or implemented. Do not paste access tokens into this client.
+- Cloud compute is not provisioned here. Colab and Kaggle are launch links only. No paid GPU, VM, API credit, or subscription is started.
+- Google sign-in, multi-user account isolation, GitHub write access from inside the app, and Vercel deployment automation are not implemented. Do not paste access tokens into this client.
+- Heavy CAD/FEA/CAM/PLC applications require compatible browser tools or a properly licensed remote Linux/Windows host; this client does not execute those desktop programs.
 
-## Deployment source
-- `index.html`, `sw.js`, and `manifest.webmanifest` are the public static application files.
-- `cloudflare/worker.js` is the edge entrypoint source used for the live Worker deployment.
-- `.github/workflows/verify.yml` runs the static smoke checks and inline JavaScript/manifest syntax validation on pushes and pull requests.
+## Deployment
+
+The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
+
+The Worker source is `cloudflare/worker.js`. It serves only the allowlisted static assets from the repository's `main` branch when deployed.
 
 ## Run locally
-Serve this directory over HTTP (service workers require HTTPS or localhost). Example: `python3 -m http.server 8000`.
+
+Serve this directory over HTTP (service workers require HTTPS or localhost). Example:
+
+```sh
+python3 -m http.server 8000
+```
 
 ## Verify
-Run `node tests/smoke.mjs` and `node tests/check-inline.mjs`. The app has no build step or framework dependency.
+
+Run:
+
+```sh
+node tests/smoke.mjs
+node tests/check-inline.mjs
+```
+
+The project has no bundler or framework dependency. The CI workflow runs the checks on `main` and `afa/**` development branches.
