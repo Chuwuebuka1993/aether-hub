@@ -30,7 +30,11 @@ This development branch strengthens the existing local-first client:
 - Google sign-in, multi-user account isolation, GitHub write access from inside the app, and Vercel deployment automation are not implemented. Do not paste access tokens into this client.
 - Heavy CAD/FEA/CAM/PLC applications require compatible browser tools or a properly licensed remote Linux/Windows host; this client does not execute those desktop programs.
 
-## Model-router service (development branch)\n\nSee [`services/model-router/README.md`](services/model-router/README.md) for environment configuration, API contract, cost gates and secure deployment requirements. The service binds to `127.0.0.1` by default and must be placed behind TLS and network controls before remote use. The static browser app has no secure session/token broker yet, so the router bearer token must not be pasted into browser storage.\n\n## Deployment
+## Model-router service (development branch)
+
+See [`services/model-router/README.md`](services/model-router/README.md) for environment configuration, API contract, cost gates and secure deployment requirements. The service binds to `127.0.0.1` by default and must be placed behind TLS and network controls before remote use. The static browser app has no secure session/token broker yet, so the router bearer token must not be pasted into browser storage.
+
+## Deployment
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
 
