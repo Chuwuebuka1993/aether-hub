@@ -62,6 +62,9 @@ assert.match(html, /provider\.health/, 'provider health is rendered from the bac
 assert.match(html, /provider\.enabled/, 'provider activation state is displayed separately from observed health');
 assert.match(html, /\.\/v1\/tasks/, 'AFA Agent uses the same-origin task API');
 assert.match(html, /agentAllowWrite/, 'AFA Agent exposes a per-task write grant');
+assert.match(html, /agentAuditRefresh/, 'AFA Agent exposes a persistent audit trail viewer');
+assert.match(html, /v1\/audit/, 'AFA Agent reads owner-scoped durable tool audit records');
+assert.match(html, /event\.tool/, 'audit records are rendered without raw tool inputs');
 assert.match(html, /approvals\//, 'AFA Agent exposes explicit write approval actions');
 assert.match(html, /durably|SQLite|persist/i, 'AFA Agent explains durable task retention and restart recovery');
 assert.equal(context.AFAHubUI.mount('agent', {}), true, 'Agent is a recognized AFA workspace');
