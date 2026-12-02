@@ -34,6 +34,7 @@ await mkdir(join(root, 'services', 'terminal'), { recursive: true });
 await writeFile(join(root, 'index.html'), '<h1>AFA local</h1>');
 await writeFile(join(root, 'hub.js'), 'window.AFA = true;');
 await writeFile(join(root, 'services', 'engineering', 'machining.mjs'), 'export const rpm = 42;');
+await writeFile(join(root, 'services', 'engineering', 'tensile.mjs'), 'export const tensile = true;');
 await writeFile(join(root, 'services', 'terminal', 'workspace-path.mjs'), 'export const terminalPath = true;');
 await writeFile(join(root, 'sw.js'), 'self.skipWaiting();');
 await writeFile(join(root, 'manifest.webmanifest'), '{}');
@@ -53,6 +54,10 @@ try {
   assert.equal(machining.status, 200);
   assert.equal(machining.headers.get('content-type'), 'application/javascript; charset=utf-8');
   assert.match(await machining.text(), /rpm = 42/);
+  const tensileModule = await fetch(base + '/services/engineering/tensile.mjs');
+  assert.equal(tensileModule.status, 200);
+  assert.equal(tensileModule.headers.get('content-type'), 'application/javascript; charset=utf-8');
+  assert.match(await tensileModule.text(), /tensile = true/);
   const terminalModule = await fetch(base + '/services/terminal/workspace-path.mjs');
   assert.equal(terminalModule.status, 200);
   assert.equal(terminalModule.headers.get('content-type'), 'application/javascript; charset=utf-8');
