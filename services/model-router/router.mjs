@@ -8,6 +8,7 @@ import { createWorkspaceTools } from '../tool-runtime/workspace.mjs';
 import { createSqliteTaskStore } from '../agent-runtime/task-store.mjs';
 import { createSqliteMemoryStore } from '../agent-runtime/memory-store.mjs';
 import { createMemoryTools } from '../tool-runtime/memory.mjs';
+import { createResearchTools } from '../tool-runtime/research.mjs';
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_MESSAGES = 24;
@@ -310,7 +311,10 @@ export function createRouterServer(options = {}) {
   if (memoryStore) for (const tool of createMemoryTools(memoryStore)) toolRegistry.register(tool);
   const agentPermissions = String(env.AFA_AGENT_TOOL_PERMISSIONS || 'read,write')
     .split(',').map(value => value.trim()).filter((value, index, all) =>
-      ['read', 'write'].includes(value) && all.indexOf(value) === index);
+      ['read', 'write', 'network'].includes(value) && all.indexOf(value) === index);
+  if (agentPermissions.includes('network')) {
+    for (const tool of createResearchTools({ fetchImpl, timeoutMs: Number(env.AFA_RESEARCH_TIMEOUT_MS) || 15_000 })) toolRegistry.register(tool);
+  }
   const workspaceToolsReady = env.AFA_WORKSPACE_ROOT
     ? createWorkspaceTools({
       rootDir: env.AFA_WORKSPACE_ROOT,
@@ -438,6 +442,17 @@ export function createRouterServer(options = {}) {
       const session = sessionFor(request);
       if (session) sessions.delete(session.id);
       return json(response, 200, { authenticated: false }, { ...corsHeaders, 'set-cookie': clearCookie() });
+    }
+
+    if (request.method === 'GET' && url.pathname === '/v1/agent/capabilities') {
+      if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
+      if (cookieValue(request.headers.cookie, cookieName) && !originAllowed(origin)) {
+        return json(response, 403, { error: 'An approved Origin is required for cookie sessions.' }, corsHeaders);
+      }
+      return json(response, 200, {
+        permissions: [...agentPermissions],
+        tools: toolRegistry.list().map(({ name, permission }) => ({ name, permission }))
+      }, corsHeaders);
     }
 
     const memoryPath = /^\/v1\/memory\/([a-f0-9-]+)$/.exec(url.pathname);
