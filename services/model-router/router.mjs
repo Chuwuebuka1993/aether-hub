@@ -544,15 +544,17 @@ export function createRouterServer(options = {}) {
       return json(response, 200, { query, count: items.length, items }, corsHeaders);
     }
 
-    const memoryMatch = url.pathname.match(/^\\/v1\\/memory\\/notes(?:\\/([0-9a-f-]{36}))?$/i);
-    if (memoryMatch) {
+    const memoryPrefix = '/v1/memory/notes';
+    const memorySuffix = url.pathname.startsWith(memoryPrefix + '/') ? url.pathname.slice(memoryPrefix.length + 1) : null;
+    const noteId = memorySuffix && /^[0-9a-f-]{36}$/i.test(memorySuffix) ? memorySuffix : null;
+    const memoryRoute = url.pathname === memoryPrefix || Boolean(noteId);
+    if (memoryRoute) {
       if (!isAuthenticated(request)) return json(response, 401, { error: 'Unauthorized.' }, corsHeaders);
       if (principalFor(request) !== 'account:primary') {
         return json(response, 403, { error: 'Private AFA Memory is available only to the owner account.' }, corsHeaders);
       }
       if (!originAllowed(origin)) return json(response, 403, { error: 'An approved Origin is required for memory access.' }, corsHeaders);
       if (!memoryStore) return json(response, 503, { error: 'Private AFA Memory storage is disabled.' }, corsHeaders);
-      const noteId = memoryMatch[1] || null;
       try {
         if (request.method === 'GET' && !noteId) {
           return json(response, 200, { notes: memoryStore.list('account:primary') }, corsHeaders);
