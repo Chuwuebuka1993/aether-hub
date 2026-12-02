@@ -66,6 +66,7 @@ Start with `node services/model-router/router.mjs`. The service binds to loopbac
 - `GET /v1/workspace/list?path=.`: list typed file/directory entries in the configured private workspace.
 - `GET /v1/workspace/read?path=relative-file.txt`: read a bounded UTF-8 text file.
 - `GET /v1/research/crossref?query=...`: search up to ten Crossref metadata records through a fixed public endpoint; requires authentication and is rate-limited to ten requests per minute by default.
+- `GET/POST /v1/memory/notes` and `GET/PUT/DELETE /v1/memory/notes/{id}`: owner-only private notebook CRUD; server memory is disabled when AFA_MEMORY_ENABLED=false.
 - `POST /v1/tasks/{id}/cancel`: cancel queued/running/approval-waiting work.
 - `POST /v1/tasks/{id}/approvals/{approvalId}`: approve or deny a pending tool action using exactly `{ "approved": true }` or `{ "approved": false }`.
 
