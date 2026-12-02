@@ -10,7 +10,7 @@ This development branch strengthens the existing local-first client:
 - Local file and folder selection with bounded 1 MiB text previews, on-demand image/audio/video previews, and object-URL cleanup.
 - Device-local notes, clipboard snippets, research notes, and a sandboxed HTML scratchpad.
 - A safe arithmetic expression parser for the engineering calculator. It does not evaluate user expressions with `eval` or `Function`.
-- An engineering tensile-test workflow calculating engineering stress (MPa), strain, and secant modulus; results can be saved locally or exported as a text report.
+- An engineering tensile-test workflow calculating engineering stress (MPa), strain, and secant modulus; results can be saved locally or exported as a text report. A multi-point stress–strain workflow also calculates a user-selected initial linear regression, maximum stress/strain and exports CSV.
 - An AFA Control Center, Engineering Workflow Launcher, and AI Model Router policy surface integrated into the existing desktop app launcher and window manager.
 - A canonical 12-workspace AFA launcher: AI, Agent, Research, Forge, Terminal, Files, Models, Cloud, Engineering, Browser, Memory and Settings. Each workspace exposes an explicit readiness state and reuses existing local tools where available.
 - A free-first provider preference model for Ollama, Gemini and DeepSeek, with optional paid-provider fallback disabled by default and gated by both a saved policy setting and per-task approval in the route-preview contract.
