@@ -35,6 +35,9 @@ const sanitized = core.normalizePolicy({ providerOrder: ['unknown', 'gemini', 'g
 assert.deepEqual(Array.from(sanitized.providerOrder), ['gemini', 'ollama', 'deepseek', 'openai-compatible']);
 assert.equal(sanitized.allowPaidFallback, false, 'untrusted persisted settings are normalized strictly');
 
-assert.ok(core.workflows().length >= 6, 'engineering workflow catalog is populated');
+assert.ok(core.workflows().length >= 10, 'engineering workflow catalog is populated');
+assert.ok(core.workflows().some(item => item.id === 'linux-workstation' && item.state === 'planned'));
+assert.ok(core.workflows().some(item => item.id === 'windows-desktop' && item.state === 'planned'));
+assert.ok(core.workflows().some(item => item.id === 'browser-agent' && item.state === 'planned'));
 assert.ok(core.apps().some(app => app.id === 'compute'), 'compute launchers remain discoverable');
 console.log('AFA HUB integration tests passed');
