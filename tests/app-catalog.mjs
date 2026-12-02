@@ -40,6 +40,10 @@ assert.match(html, /\['terminal','AFA Terminal'/, 'AFA Terminal is available fro
 assert.match(html, /\['browser','AFA Browser'/, 'AFA Browser is available from the desktop launcher');
 assert.match(html, /\['settings','AFA Settings'/, 'AFA Settings is available from the desktop launcher');
 assert.match(html, /if\(id==='agent'\)/, 'AFA Agent workspace is mounted in the desktop shell');
+assert.match(html, /forgeProjectName/, 'AFA Forge exposes a project creation form');
+assert.match(html, /forgeCreateProject/, 'AFA Forge submits project tasks to the authenticated Agent runtime');
+assert.match(html, /workspace\.mkdir/, 'AFA Forge instructs the Agent to create approved workspace directories');
+assert.match(html, /afa:open-app.*agent|detail:'agent'/s, 'AFA Forge routes project approvals to AFA Agent');
 assert.match(html, /aiProviderHealth/, 'AFA AI exposes an authenticated provider health check');
 assert.match(html, /v1\/providers\/health/, 'AFA AI reads provider health from the same-origin API');
 assert.match(html, /provider\.health/, 'provider health is rendered from the backend health field');
