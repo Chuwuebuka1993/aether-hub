@@ -80,6 +80,12 @@ AFA Memory remains device-local by default. The owner can explicitly sync the no
 
 Set AFA_MEMORY_ENABLED=false to disable server memory storage. AFA_MEMORY_DB_PATH selects the database file. The local launcher defaults it to $HOME/.local/share/afa/afa-memory.sqlite, outside the Git repository.
 
+## AFA persistent tool audit (v2.0)
+
+AFA Agent tool activity now writes bounded lifecycle records (started, succeeded, failed and denied) to a private SQLite audit database. Records are owner-scoped and contain tool name, permission, task ID, timestamp and a sanitized detail; raw tool arguments and file contents are never stored. The database directory is mode 0700 and file mode 0600, with a 10,000-record retention cap. The authenticated owner can inspect records in the AFA Agent workspace. Service-token clients cannot read the owner's audit history. If durable audit storage is enabled but a start record cannot be written, tool execution fails closed.
+
+Set AFA_AUDIT_ENABLED=false to disable durable audit storage. AFA_AUDIT_DB_PATH selects the database file; the local launcher defaults to $HOME/.local/share/afa/afa-audit.sqlite.
+
 ## Deployment
 
 The existing Cloudflare Worker deployment is separate from this development branch. Changes in this branch are **not deployed**. Do not deploy or change the live Worker until the project owner approves it.
