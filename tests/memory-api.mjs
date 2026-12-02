@@ -52,7 +52,11 @@ try {
 
   const listed = await fetch(base + '/v1/memory/notes', { headers: auth });
   assert.equal(listed.status, 200);
-  assert.equal((await listed.json()).notes.length, 1);
+  const listData = await listed.json();
+  assert.equal(listData.notes.length, 1);
+  assert.equal(listData.notes[0].content, undefined, 'list API returns metadata only');
+  const detail = await fetch(base + '/v1/memory/notes/' + note.id, { headers: auth });
+  assert.equal((await detail.json()).note.content, 'Vc and feed observations.');
 
   const updated = await fetch(base + '/v1/memory/notes/' + note.id, {
     method: 'PUT', headers: { ...headers, cookie },
