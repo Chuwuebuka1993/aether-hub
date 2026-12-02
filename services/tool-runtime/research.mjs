@@ -53,6 +53,7 @@ export function createResearchTools(options = {}) {
       try {
         response = await fetchImpl(url.toString(), {
           method: 'GET',
+          redirect: 'error',
           headers: { accept: 'application/json', 'user-agent': 'AFA-Engineering-Hub/1.0' },
           signal
         });
