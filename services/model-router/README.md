@@ -41,7 +41,9 @@ Agent settings:
 - `AFA_AGENT_MAX_STEPS`: maximum planner turns per task, 1–12, default 6.
 - `AFA_AGENT_MAX_TOOL_CALLS`: maximum tool calls per task, 1–24, default 8.
 - `AFA_TASK_DB_PATH`: SQLite database path; defaults to `./data/afa-tasks.sqlite` when the service is started directly. Set to a protected persistent volume path for hosted deployments.
-- `AFA_WORKSPACE_ROOT`: optional existing directory that becomes the confined workspace root. If unset, no workspace tools are registered. The root and its parent directories must be protected by the service operator.
+- `AFA_WORKSPACE_ROOT`: optional existing directory that becomes the confined workspace root. If unset, no workspace tools are registered. On initialization the root is restricted to mode `0700`; use a service-owned directory and do not point it at a shared home directory.
+- `AFA_WORKSPACE_MAX_BYTES`: aggregate workspace file-size quota, default 104857600 (100 MiB), maximum 1 GiB.
+- `AFA_WORKSPACE_MAX_ENTRIES`: aggregate file/directory entry quota, default 10000, maximum 100000.
 
 Other settings:
 - `AFA_PROVIDER_TIMEOUT_MS=45000`, `AFA_MAX_OUTPUT_TOKENS=1024`.
@@ -66,7 +68,7 @@ Start with `node services/model-router/router.mjs`. The service binds to loopbac
 
 Write/network/compute tool calls pause at `awaiting_approval` and cannot execute until the exact pending approval is accepted. The approval summary is sanitized and does not contain raw tool input. The task's permission grant and approval are separate controls.
 
-The workspace tools register only when `AFA_WORKSPACE_ROOT` is configured. They support bounded directory listing, UTF-8 text reads and approved writes. Paths are relative to the workspace and reject traversal and symlinks. No shell, arbitrary code execution, browser automation, network research or external submission tools are included.
+The workspace tools register only when `AFA_WORKSPACE_ROOT` is configured. They support bounded directory listing, UTF-8 text reads and approved writes. Paths are relative to the workspace and reject traversal, symlinks, hard links and special files. The workspace root is owner-only (`0700`); individual files created by AFA are owner-only (`0600`). Writes use an atomic temporary-file/rename sequence and are serialized within one service process. Defaults are 1 MiB per file, 100 MiB aggregate file size, 10,000 entries and 16 directory levels. Aggregate quota checks are repeated before each write. This does not provide a cross-process filesystem lock; run a single writer per workspace root and keep the root inaccessible to untrusted processes. No shell, arbitrary code execution, browser automation, network research or external submission tools are included.
 
 ## Current limitations
 
