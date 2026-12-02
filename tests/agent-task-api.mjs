@@ -130,7 +130,7 @@ try {
 
   const list = await fetch(base + '/v1/tasks', { headers: auth });
   assert.equal(list.status, 200);
-  assert.equal((await list.json()).tasks.length, 1);
+  assert.equal((await list.json()).tasks.length, 3, 'completed, approved and denied tasks remain visible');
 
   for (let i = 0; i < 7; i++) {
     const extra = await fetch(base + '/v1/tasks', { method: 'POST', headers: auth, body: JSON.stringify({ prompt: 'queued task ' + i }) });
