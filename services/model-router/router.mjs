@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { createAgentRuntime } from '../agent-runtime/runtime.mjs';
+import { createAgentOrchestrator } from '../agent-runtime/orchestrator.mjs';
+import { createOllamaToolPlanner } from '../agent-runtime/ollama-planner.mjs';
 import { createToolRegistry } from '../tool-runtime/registry.mjs';
 import { createWorkspaceTools } from '../tool-runtime/workspace.mjs';
 
@@ -304,10 +306,22 @@ export function createRouterServer(options = {}) {
       .then(tools => { for (const tool of tools) toolRegistry.register(tool); return null; })
       .catch(() => new Error('AFA workspace tools could not be initialized.'))
     : Promise.resolve(null);
-  const agentExecutor = options.agentExecutor || ((prompt, context) =>
-    routeChat({ messages: [{ role: 'user', content: prompt }], paidApproval: false }, {
-      env, fetchImpl, signal: context.signal
-    }));
+  const agentExecutor = options.agentExecutor || ((prompt, context) => {
+    const planner = createOllamaToolPlanner({
+      baseUrl: env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434',
+      model: env.OLLAMA_MODEL || 'qwen2.5:0.5b',
+      fetchImpl,
+      timeoutMs: Number(env.AFA_PROVIDER_TIMEOUT_MS) || 45_000,
+      maxTokens: Number(env.AFA_MAX_OUTPUT_TOKENS) || 1024
+    });
+    const orchestrator = createAgentOrchestrator({
+      tools: toolRegistry.describe(),
+      plan: planner,
+      maxSteps: Number(env.AFA_AGENT_MAX_STEPS) || 6,
+      maxToolCalls: Number(env.AFA_AGENT_MAX_TOOL_CALLS) || 8
+    });
+    return orchestrator(prompt, context);
+  });
   const agentRuntime = createAgentRuntime({
     concurrency: Number(env.AFA_AGENT_CONCURRENCY) || 1,
     maxTasks: Number(env.AFA_AGENT_MAX_TASKS) || 100,
