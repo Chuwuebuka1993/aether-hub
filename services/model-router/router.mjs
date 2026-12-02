@@ -190,6 +190,7 @@ export async function routeChat(input, options = {}) {
   const env = options.env || process.env;
   const fetchImpl = options.fetchImpl || fetch;
   const researchFetch = options.researchFetch || fetch;
+  const researchFetch = options.researchFetch || fetch;
   const messages = validateMessages(input?.messages);
   const providers = providerConfig(env);
   const byId = new Map(providers.map(item => [item.id, item]));
