@@ -48,6 +48,13 @@ try {
   assert.equal(list.status, 200);
   assert.equal((await list.json()).tasks.length, 1);
 
+  for (let i = 0; i < 8; i++) {
+    const extra = await fetch(base + '/v1/tasks', { method: 'POST', headers: auth, body: JSON.stringify({ prompt: 'queued task ' + i }) });
+    assert.equal(extra.status, 202);
+  }
+  const throttled = await fetch(base + '/v1/tasks', { method: 'POST', headers: auth, body: JSON.stringify({ prompt: 'one too many' }) });
+  assert.equal(throttled.status, 429, 'task creation is rate limited per client');
+
   const missing = await fetch(base + '/v1/tasks/00000000-0000-0000-0000-000000000000', { headers: auth });
   assert.equal(missing.status, 404);
 } finally {
