@@ -1,5 +1,5 @@
 import { constants as fsConstants } from 'node:fs';
-import { lstat, mkdir, open, readdir, realpath } from 'node:fs/promises';
+import { lstat, open, readdir, realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 const MAX_FILE_BYTES = 1024 * 1024;
@@ -85,6 +85,7 @@ export async function createWorkspaceTools(options = {}) {
         additionalProperties: false
       },
       handler: async ({ path, content }) => {
+        if (Buffer.byteLength(content, 'utf8') > MAX_FILE_BYTES) throw new Error('Workspace file exceeds the size limit.');
         const target = await inspectPath(root, path, { allowMissingLeaf: true });
         const parent = await realpath(dirname(target));
         const rel = relative(root, parent);
