@@ -50,3 +50,4 @@ jobs:
           node tests/memory-api.mjs
           node tests/audit-store.mjs
           node tests/audit-registry.mjs
+          node tests/audit-api.mjs
