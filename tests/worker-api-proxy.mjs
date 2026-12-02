@@ -100,4 +100,12 @@ const ctx = { waitUntil() {} };
   assert.equal(response.status, 404, 'malformed memory identifiers are not proxied');
 }
 
-console.log('AFA same-origin API proxy tests passed');
+
+{
+  const response = await worker.fetch(new Request('https://hub.example/v1/agent/capabilities', {
+    headers: { origin: 'https://hub.example' }
+  }), { AFA_ROUTER_ORIGIN: 'https://router.internal.example' }, ctx);
+  assert.equal(response.status, 200, 'authenticated agent capability discovery is proxied');
+  assert.equal(captured.url, 'https://router.internal.example/v1/agent/capabilities');
+}
+\nconsole.log('AFA same-origin API proxy tests passed');
