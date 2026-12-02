@@ -28,3 +28,4 @@ jobs:
           node tests/desktop-experience.mjs
           node tests/app-catalog.mjs
           node tests/model-router.mjs
+          node tests/session-broker.mjs
