@@ -9,8 +9,8 @@
   ];
   const APP_CATALOG = [
     { id: 'ai', name: 'AFA AI', group: 'Intelligence', status: 'integrated', description: 'Authenticated same-origin model router with local Ollama and optional approval-gated remote providers.', target: 'ai' },
-    { id: 'agent', name: 'AFA Agent', group: 'Intelligence', status: 'integrated', description: 'Authenticated task workspace with structured local Ollama planning, persistent memory, permission grants, explicit write approvals and optional approval-gated Crossref research.', target: 'agent' },
-    { id: 'research', name: 'AFA Research', group: 'Research', status: 'local-and-external', description: 'Use the local research desk; AFA Agent can search Crossref scholarly metadata when the server enables network permission and each search is approved.', target: 'research' },
+    { id: 'agent', name: 'AFA Agent', group: 'Intelligence', status: 'integrated', description: 'Authenticated task workspace with structured local Ollama planning, persistent memory, permission grants, explicit write approvals and optional approval-gated Crossref and arXiv research.', target: 'agent' },
+    { id: 'research', name: 'AFA Research', group: 'Research', status: 'local-and-external', description: 'Use the local research desk; AFA Agent can search Crossref metadata and arXiv preprints when the server enables network permission and each search is approved.', target: 'research' },
     { id: 'forge', name: 'AFA Forge', group: 'Development', status: 'local-sandbox', description: 'Draft HTML and preview it in the existing sandboxed scratchpad.', target: 'studio' },
     { id: 'terminal', name: 'AFA Terminal', group: 'Execution', status: 'not-connected', description: 'No shell or remote command execution is enabled. A future terminal requires an authenticated sandbox.' },
     { id: 'files', name: 'AFA Files', group: 'Local tools', status: 'device-local', description: 'Open only files and folders explicitly selected through the browser file picker.', target: 'files' },
