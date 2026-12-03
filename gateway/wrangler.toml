@@ -1,7 +1,10 @@
 name = "afa-model-gateway"
 main = "worker.js"
-compatibility_date = "2026-12-02"
+compatibility_date = "2026-12-03"
 workers_dev = true
 
 [ai]
 binding = "AI"
+
+[vars]
+AFA_CLOUDFLARE_FREE_MODELS = "@cf/meta/llama-3.1-8b-instruct-fast"
