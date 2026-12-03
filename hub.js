@@ -2,10 +2,13 @@
 ((root) => {
   const STORAGE_KEY = 'afa.router.policy.v1';
   const PROVIDERS = [
-    { id: 'ollama', name: 'Ollama', tier: 'free', detail: 'Local or self-hosted models; requires a reachable, authenticated adapter.' },
-    { id: 'gemini', name: 'Google Gemini', tier: 'free', detail: 'Use an available free tier or quota where offered; limits and model access can change.' },
-    { id: 'deepseek', name: 'DeepSeek', tier: 'free', detail: 'Free access depends on the selected product and current availability; API use may be paid.' },
-    { id: 'openai-compatible', name: 'OpenAI-compatible APIs', tier: 'paid', detail: 'Optional paid provider class; credentials belong in a future secure backend, never this browser UI.' }
+    { id: 'ollama', name: 'Ollama local', tier: 'free', detail: 'Direct browser-to-device inference; local server and CORS permission required.' },
+    { id: 'cloudflare-ai', name: 'Cloudflare Workers AI', tier: 'free', detail: 'Uses the Cloudflare AI binding and its daily free neuron allocation; model allowlist enforced.' },
+    { id: 'gemini', name: 'Google Gemini API', tier: 'free', detail: 'Free-tier model allowlist enforced by the gateway; quotas remain Google-controlled.' },
+    { id: 'openrouter', name: 'OpenRouter free models', tier: 'free', detail: 'Use openrouter/free or model IDs ending in :free; provider rate limits apply.' },
+    { id: 'deepseek', name: 'DeepSeek API', tier: 'paid', detail: 'API is pay-as-you-go; free chat app access is not API credit.' },
+    { id: 'kimi', name: 'Kimi / Moonshot API', tier: 'paid', detail: 'OpenAI-compatible pay-as-you-go API.' },
+    { id: 'perplexity', name: 'Perplexity API', tier: 'paid', detail: 'Optional paid API; use only with explicit per-task approval.' }
   ];
   const APP_CATALOG = [
     { id: 'hub', name: 'AFA Control Center', group: 'System', status: 'local' },
@@ -36,7 +39,7 @@
   ];
   const PROVIDER_IDS = PROVIDERS.map((p) => p.id);
   function defaultPolicy() {
-    return { mode: 'free-first', failoverOnError: true, allowPaidFallback: false, providerOrder: ['ollama', 'gemini', 'deepseek', 'openai-compatible'] };
+    return { mode: 'free-first', failoverOnError: true, allowPaidFallback: false, providerOrder: ['ollama', 'cloudflare-ai', 'gemini', 'openrouter', 'deepseek', 'kimi', 'perplexity'] };
   }
   function normalizePolicy(value) {
     const input = value && typeof value === 'object' ? value : {};
@@ -92,7 +95,82 @@
   }
   function renderModelRouter(element) {
     const policy = loadPolicy(root.localStorage);
-    element.innerHTML = '<div class="hub-head"><div><p class="hub-kicker">INTELLIGENCE CONTROL PLANE</p><h2>AI Model Router</h2><p class="muted">Configure the intended provider order. This release stores policy locally; it does not send prompts to any model.</p></div><span class="hub-state">POLICY ONLY</span></div><div class="hub-panel"><div class="hub-row"><div><b>Routing strategy</b><p class="muted">Free-first: local/free options are considered before optional paid providers.</p></div><span class="hub-chip">FREE-FIRST</span></div><label class="hub-toggle"><input id="hubFailover" type="checkbox" ' + (policy.failoverOnError ? 'checked' : '') + '> Try the next eligible provider after a connection or provider error</label><label class="hub-toggle"><input id="hubPaid" type="checkbox" ' + (policy.allowPaidFallback ? 'checked' : '') + '> Enable paid providers as a possible fallback (still requires per-task approval)</label><h3>Provider priority</h3><p class="muted">Move providers to define preference within the free-first policy.</p><ol class="hub-provider-list" id="hubProviderList">' + policy.providerOrder.map((id, index) => { const p = PROVIDERS.find((item) => item.id === id); return '<li data-provider="' + p.id + '"><span><b>' + escapeHtml(p.name) + '</b><small>' + escapeHtml(p.detail) + '</small></span><span class="hub-provider-actions"><em>' + (p.tier === 'free' ? 'FREE / LOCAL' : 'OPTIONAL PAID') + '</em><button type="button" data-move="up" aria-label="Move ' + escapeHtml(p.name) + ' up" ' + (index === 0 ? 'disabled' : '') + '>↑</button><button type="button" data-move="down" aria-label="Move ' + escapeHtml(p.name) + ' down" ' + (index === policy.providerOrder.length - 1 ? 'disabled' : '') + '>↓</button></span></li>'; }).join('') + '</ol><div class="hub-actions"><button class="btn" id="hubSavePolicy">Save local policy</button><button class="btn secondary" id="hubPreviewRoute">Preview route</button></div><label class="hub-toggle hub-approval"><input id="hubPaidApproval" type="checkbox"> Approve paid fallback for this preview only</label><p id="hubRouteResult" class="hub-note" aria-live="polite">No provider adapters are connected. No route is currently executable.</p></div><h3>Provider connection state</h3><div class="hub-cards">' + PROVIDERS.map((p) => '<div class="hub-card"><b>' + escapeHtml(p.name) + '</b><span>' + (p.tier === 'paid' ? 'OPTIONAL PAID' : 'FREE / LOCAL OPTION') + '</span><span class="hub-disconnected">NOT CONNECTED</span></div>').join('') + '</div><p class="hub-note">No API keys are requested or stored here. A future backend must handle credentials, provider health checks, quotas, retries, privacy controls and audit logs. Free-tier availability is provider-controlled and may change.</p>';
+    element.innerHTML = '<div class="hub-head"><div><p class="hub-kicker">INTELLIGENCE CONTROL PLANE</p><h2>AI Model Router</h2><p class="muted">Live adapter client with free-first failover. Cloud keys stay in the gateway; this browser stores only a session access token.</p></div><span class="hub-state">ADAPTER CLIENT</span></div><div class="hub-panel"><div class="hub-row"><div><b>Routing strategy</b><p class="muted">Free-first: local/free options are considered before optional paid providers.</p></div><span class="hub-chip">FREE-FIRST</span></div><label class="hub-toggle"><input id="hubFailover" type="checkbox" ' + (policy.failoverOnError ? 'checked' : '') + '> Try the next eligible provider after a connection or provider error</label><label class="hub-toggle"><input id="hubPaid" type="checkbox" ' + (policy.allowPaidFallback ? 'checked' : '') + '> Enable paid providers as a possible fallback (still requires per-task approval)</label><h3>Provider priority</h3><p class="muted">Move providers to define preference within the free-first policy.</p><ol class="hub-provider-list" id="hubProviderList">' + policy.providerOrder.map((id, index) => { const p = PROVIDERS.find((item) => item.id === id); return '<li data-provider="' + p.id + '"><span><b>' + escapeHtml(p.name) + '</b><small>' + escapeHtml(p.detail) + '</small></span><span class="hub-provider-actions"><em>' + (p.tier === 'free' ? 'FREE / LOCAL' : 'OPTIONAL PAID') + '</em><button type="button" data-move="up" aria-label="Move ' + escapeHtml(p.name) + ' up" ' + (index === 0 ? 'disabled' : '') + '>↑</button><button type="button" data-move="down" aria-label="Move ' + escapeHtml(p.name) + ' down" ' + (index === policy.providerOrder.length - 1 ? 'disabled' : '') + '>↓</button></span></li>'; }).join('') + '</ol><div class="hub-actions"><button class="btn" id="hubSavePolicy">Save local policy</button><button class="btn secondary" id="hubPreviewRoute">Preview route</button></div><label class="hub-toggle hub-approval"><input id="hubPaidApproval" type="checkbox"> Approve paid fallback for this preview only</label><p id="hubRouteResult" class="hub-note" aria-live="polite">Configure a gateway and at least one reachable provider to send a test message.</p></div><h3>Provider connection state</h3><div class="hub-cards">' + PROVIDERS.map((p) => '<div class="hub-card"><b>' + escapeHtml(p.name) + '</b><span>' + (p.tier === 'paid' ? 'OPTIONAL PAID' : 'FREE / LOCAL OPTION') + '</span><span class="hub-disconnected">NOT CONNECTED</span></div>').join('') + '</div><p class="hub-note">Cloud API keys are never entered into this page. Configure them as encrypted Worker secrets. GitHub Models has been retired; Cloud Code is an IDE extension, not an inference API.</p>';
+    const chatPanel = document.createElement('section');
+    chatPanel.className = 'hub-panel';
+    chatPanel.innerHTML = '<h3>Live model connection</h3><p class="muted">Cloud providers require the separately deployed AFA gateway. Ollama connects directly to the local device.</p><div class="grid"><label>Gateway URL<input id="afaGatewayUrl" placeholder="https://your-gateway.workers.dev" style="width:100%"></label><label>Gateway access token (session only)<input id="afaGatewayToken" type="password" autocomplete="off" placeholder="Worker access token" style="width:100%"></label><label>Ollama URL<input id="afaOllamaUrl" value="http://127.0.0.1:11434" style="width:100%"></label><label>Ollama model<input id="afaOllamaModel" value="qwen2.5:0.5b" style="width:100%"></label><label>Cloudflare AI model<input id="afaCloudflareModel" value="@cf/meta/llama-3.1-8b-instruct-fast" style="width:100%"></label><label>Gemini model<input id="afaGeminiModel" value="gemini-2.5-flash" style="width:100%"></label><label>OpenRouter free model<input id="afaOpenRouterModel" value="openrouter/free" style="width:100%"></label><label>DeepSeek model<input id="afaDeepSeekModel" value="deepseek-flash" style="width:100%"></label><label>Kimi model<input id="afaKimiModel" value="kimi-k3" style="width:100%"></label><label>Perplexity model<input id="afaPerplexityModel" value="sonar" style="width:100%"></label></div><div class="hub-actions"><button class="btn secondary" id="afaCheckGateway">Check gateway</button><button class="btn secondary" id="afaSaveConnection">Save session settings</button></div><p id="afaConnectionStatus" class="hub-note" aria-live="polite">Gateway not checked. Provider secrets are not stored in the browser.</p><label for="afaPrompt"><b>Message to AFA</b></label><textarea id="afaPrompt" placeholder="Ask a question or describe an engineering task…"></textarea><label class="hub-toggle"><input id="afaPaidTaskApproval" type="checkbox"> I approve trying configured paid APIs for this task after free providers fail. Provider charges may apply.</label><div class="hub-actions"><button class="btn" id="afaSendPrompt">Run free-first route</button><button class="btn secondary" id="afaClearChat">Clear response</button></div><div id="afaModelResponse" class="hub-note" aria-live="polite">No request sent.</div>';
+    element.append(chatPanel);
+    const byId = (id) => chatPanel.querySelector('#' + id);
+    try {
+      byId('afaGatewayUrl').value = root.sessionStorage.getItem('afa.gateway.url') || '';
+      byId('afaGatewayToken').value = root.sessionStorage.getItem('afa.gateway.token') || '';
+      byId('afaOllamaUrl').value = root.sessionStorage.getItem('afa.ollama.url') || byId('afaOllamaUrl').value;
+      byId('afaOllamaModel').value = root.sessionStorage.getItem('afa.ollama.model') || byId('afaOllamaModel').value;
+    } catch {}
+    function connectionConfig() {
+      return {
+        gatewayUrl: byId('afaGatewayUrl').value.trim(),
+        gatewayToken: byId('afaGatewayToken').value.trim(),
+        ollamaUrl: byId('afaOllamaUrl').value.trim(),
+        ollamaModel: byId('afaOllamaModel').value.trim(),
+        models: {
+          'cloudflare-ai': byId('afaCloudflareModel').value.trim(),
+          gemini: byId('afaGeminiModel').value.trim(),
+          openrouter: byId('afaOpenRouterModel').value.trim(),
+          deepseek: byId('afaDeepSeekModel').value.trim(),
+          kimi: byId('afaKimiModel').value.trim(),
+          perplexity: byId('afaPerplexityModel').value.trim()
+        }
+      };
+    }
+    function saveConnection() {
+      const cfg = connectionConfig();
+      try {
+        root.sessionStorage.setItem('afa.gateway.url', cfg.gatewayUrl);
+        root.sessionStorage.setItem('afa.gateway.token', cfg.gatewayToken);
+        root.sessionStorage.setItem('afa.ollama.url', cfg.ollamaUrl);
+        root.sessionStorage.setItem('afa.ollama.model', cfg.ollamaModel);
+      } catch {}
+      return cfg;
+    }
+    byId('afaSaveConnection').addEventListener('click', () => {
+      saveConnection();
+      byId('afaConnectionStatus').textContent = 'Connection settings saved for this browser session only. Provider API keys remain on the gateway.';
+    });
+    byId('afaCheckGateway').addEventListener('click', async () => {
+      const cfg = saveConnection();
+      if (!cfg.gatewayUrl || !cfg.gatewayToken) { byId('afaConnectionStatus').textContent = 'Enter the gateway URL and access token first.'; return; }
+      byId('afaConnectionStatus').textContent = 'Checking authenticated gateway…';
+      try {
+        const response = await root.fetch(cfg.gatewayUrl.replace(/\/+$/, '') + '/v1/providers', { headers: { authorization: 'Bearer ' + cfg.gatewayToken } });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Gateway check failed (' + response.status + ')');
+        const ready = Object.entries(data.providers || {}).filter(([, value]) => value.configured).map(([id]) => id);
+        byId('afaConnectionStatus').textContent = ready.length ? 'Gateway authenticated. Configured cloud adapters: ' + ready.join(', ') + '. Ollama must be checked from this device.' : 'Gateway authenticated, but no cloud provider secrets are configured.';
+      } catch (error) { byId('afaConnectionStatus').textContent = 'Gateway unavailable: ' + error.message; }
+    });
+    byId('afaSendPrompt').addEventListener('click', async () => {
+      const prompt = byId('afaPrompt').value.trim();
+      if (!prompt) { byId('afaModelResponse').textContent = 'Enter a message first.'; return; }
+      if (!root.AFAProviderClient) { byId('afaModelResponse').textContent = 'Provider client script is missing.'; return; }
+      const cfg = saveConnection();
+      const runPolicy = readPolicy();
+      const paidApproved = byId('afaPaidTaskApproval').checked;
+      byId('afaSendPrompt').disabled = true;
+      byId('afaModelResponse').textContent = 'Trying eligible providers in free-first order…';
+      try {
+        const result = await root.AFAProviderClient.routeChat({
+          policy: runPolicy,
+          paidApproved,
+          config: cfg,
+          messages: [{ role: 'user', content: prompt }]
+        });
+        byId('afaModelResponse').textContent = 'Provider: ' + result.provider + ' · Model: ' + result.model + '\\nAttempts: ' + result.attempts.join(' → ') + '\\n\\n' + result.content;
+      } catch (error) {
+        byId('afaModelResponse').textContent = error.message + (error.attempts ? '\\nAttempted: ' + error.attempts.join(' → ') : '');
+      } finally { byId('afaSendPrompt').disabled = false; }
+    });
+    byId('afaClearChat').addEventListener('click', () => { byId('afaModelResponse').textContent = 'No request sent.'; });
     let current = policy;
     const list = element.querySelector('#hubProviderList');
     function readPolicy() {
