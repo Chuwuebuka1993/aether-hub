@@ -102,7 +102,7 @@
     element.append(chatPanel);
     const byId = (id) => chatPanel.querySelector('#' + id);
     try {
-      byId('afaGatewayUrl').value = root.sessionStorage.getItem('afa.gateway.url') || '';
+      byId('afaGatewayUrl').value = root.sessionStorage.getItem('afa.gateway.url') || 'https://afa-model-gateway.afa-hub.workers.dev';
       byId('afaGatewayToken').value = root.sessionStorage.getItem('afa.gateway.token') || '';
       byId('afaOllamaUrl').value = root.sessionStorage.getItem('afa.ollama.url') || byId('afaOllamaUrl').value;
       byId('afaOllamaModel').value = root.sessionStorage.getItem('afa.ollama.model') || byId('afaOllamaModel').value;
