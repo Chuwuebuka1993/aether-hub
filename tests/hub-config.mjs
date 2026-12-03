@@ -16,6 +16,7 @@ assert.ok(core, 'hub core exports policy functions');
 
 const defaults = core.defaultPolicy();
 assert.equal(defaults.mode, 'free-first');
+assert.match(source, /value="@cf\/meta\/llama-3\.1-8b-instruct-fast"/, 'Cloudflare default must use a currently supported model');
 assert.equal(defaults.allowPaidFallback, false);
 assert.equal(defaults.failoverOnError, true);
 assert.deepEqual(Array.from(defaults.providerOrder), ['ollama', 'cloudflare-ai', 'gemini', 'openrouter', 'deepseek', 'kimi', 'perplexity']);
