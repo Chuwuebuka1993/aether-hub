@@ -45,8 +45,8 @@ assert.equal(response.status, 200, 'paid provider works only when both gateway a
 assert.match(paidUpstream.url, /api\.deepseek\.com/);
 
 let cloudflareCalls = 0;
-response = await call('/v1/chat/completions', { provider: 'cloudflare-ai', model: '@cf/meta/llama-3.2-3b-instruct', messages: [{ role: 'user', content: 'hi' }] }, {
-  AFA_CLOUDFLARE_FREE_MODELS: '@cf/meta/llama-3.2-3b-instruct',
+response = await call('/v1/chat/completions', { provider: 'cloudflare-ai', model: '@cf/meta/llama-3.1-8b-instruct-fast', messages: [{ role: 'user', content: 'hi' }] }, {
+  AFA_CLOUDFLARE_FREE_MODELS: '@cf/meta/llama-3.1-8b-instruct-fast',
   AI: { run: async (model, input) => { cloudflareCalls++; return { response: 'Cloudflare AI response' }; } }
 });
 assert.equal(response.status, 200, 'Cloudflare Workers AI binding is available as a free-tier provider');
