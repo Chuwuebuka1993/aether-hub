@@ -42,7 +42,7 @@ response = await call('/v1/chat/completions', { provider: 'deepseek', model: 'de
   FETCH: async (url, init) => { paidUpstream = { url, init }; return new Response(JSON.stringify({ choices: [{ message: { content: 'paid path approved' } }] }), { status: 200 }); }
 });
 assert.equal(response.status, 200, 'paid provider works only when both gateway and task approvals are present');
-assert.match(paidUpstream.url, /api\\.deepseek\\.com/);
+assert.match(paidUpstream.url, /api\.deepseek\.com/);
 
 let cloudflareCalls = 0;
 response = await call('/v1/chat/completions', { provider: 'cloudflare-ai', model: '@cf/meta/llama-3.2-3b-instruct', messages: [{ role: 'user', content: 'hi' }] }, {
