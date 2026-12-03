@@ -15,7 +15,7 @@ export default {
       return new Response('Not found', { status: 404 });
     }
 
-    const cacheKey = new Request(new URL('/_afa_cache/6ec6e492/' + file, request.url).toString());
+    const cacheKey = new Request(new URL('/_afa_cache/83702153/' + file, request.url).toString());
     const cache = caches.default;
     let response = await cache.match(cacheKey);
 
