@@ -74,13 +74,13 @@ export default {
       return new Response('Not found', { status: 404 });
     }
 
-    const cacheKey = new Request(new URL('/_afa_cache/' + file, request.url).toString());
+    const cacheKey = new Request(new URL('/_afa_cache/v3/' + file, request.url).toString());
     const cache = caches.default;
     let response = await cache.match(cacheKey);
 
     if (!response) {
       const upstream = await fetch(
-        'https://raw.githubusercontent.com/Chuwuebuka1993/aether-hub/main/' + file
+        'https://raw.githubusercontent.com/Chuwuebuka1993/afa-hub-os/main/' + file
       );
 
       if (!upstream.ok) {
