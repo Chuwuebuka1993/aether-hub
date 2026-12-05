@@ -35,3 +35,6 @@ assert.match(worker, /'icons\/afa-icon\.svg': 'image\/svg\+xml'/);
 assert.match(worker, /X-Content-Type-Options/);
 assert.match(sw, /addEventListener\('fetch'/);
 console.log('AFA HUB OS smoke tests passed');
+assert.match(worker, /raw\.githubusercontent\.com\/Chuwuebuka1993\/afa-hub-os\/main\//);
+assert.doesNotMatch(worker, /raw\.githubusercontent\.com\/Chuwuebuka1993\/aether-hub\/main\//);
+assert.match(worker, /_afa_cache\/v3/);
