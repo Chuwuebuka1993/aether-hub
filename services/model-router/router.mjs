@@ -459,7 +459,7 @@ export function createRouterServer(options = {}) {
         return json(response, 503, { error: 'AFA workspace storage is not configured.' }, corsHeaders);
       }
       try {
-        const result = await toolRegistry.invoke(toolName, listing ? { path } : { path }, { permissions: ['read'] });
+        const result = await toolRegistry.invoke(toolName, { path }, { permissions: ['read'], ownerId: principalFor(request) });
         return json(response, 200, listing ? { path, entries: result } : { path, content: result }, corsHeaders);
       } catch {
         return json(response, 400, { error: 'Workspace path is invalid or cannot be read.' }, corsHeaders);
