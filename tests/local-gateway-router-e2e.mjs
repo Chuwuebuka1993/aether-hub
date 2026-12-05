@@ -60,8 +60,9 @@ try {
   assert.equal(session.status, 200);
 
   const workspaceList = await fetch(base + '/v1/workspace/list', { headers: { origin: base, cookie } });
-  assert.equal(workspaceList.status, 200);
-  assert.deepEqual((await workspaceList.json()).entries, [{ name: 'project-note.txt', type: 'file' }]);
+  const workspaceListBody = await workspaceList.text();
+  assert.equal(workspaceList.status, 200, 'workspace listing should succeed: ' + workspaceListBody);
+  assert.deepEqual(JSON.parse(workspaceListBody).entries, [{ name: 'project-note.txt', type: 'file' }]);
   const workspaceRead = await fetch(base + '/v1/workspace/read?path=project-note.txt', {
     headers: { origin: base, cookie }
   });
